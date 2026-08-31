@@ -378,9 +378,17 @@ const API_COUV = "https://covers.openlibrary.org/b/isbn/";
              format change et qu'une migration est necessaire.
    Pour publier : incremente VERSION et ajoute une entree en tete de
    JOURNAL. Rien d'autre a toucher.                                     */
-const VERSION = "0.1.2";
+const VERSION = "0.1.3";
 const SCHEMA  = 1;
 const JOURNAL = [
+  { v:"0.1.3", d:"2026-08-31", t:"La recherche répond", l:[
+    "Un refus de Google était affiché comme « Aucun résultat » : le vrai motif est maintenant à l'écran, avec ce qu'il faut faire.",
+    "Plus aucune restriction de langue : la langue de l'interface écartait sans le dire tous les livres écrits dans une autre.",
+    "Le paramètre de pays est retiré de la requête.",
+    "Un ISBN est cherché comme un ISBN, avec repli en clair s'il est absent de l'index.",
+    "Chaque frappe annule la requête précédente au lieu de faire la queue derrière elle. La recherche est immédiate.",
+    "Bouton « Tester la connexion » dans la recherche et dans les Réglages."
+  ]},
   { v:"0.1.2", d:"2026-08-31", t:"Bookmark", l:[
     "L'application s'appelle désormais Bookmark.",
     "La base locale garde son ancien nom : la renommer aurait ouvert une base vide et fait disparaître tes données sans prévenir.",
@@ -502,7 +510,12 @@ const DICO = {
   "Aucun résultat":"No results",
   "Essaie avec l’auteur, ou avec l’ISBN.":"Try the author, or the ISBN.",
   "Recherche impossible":"Search failed",
-  "Google Books limite les requêtes anonymes. Ajoute une clé dans les Réglages si cela revient souvent.":"Google Books throttles anonymous requests. Add a key in Settings if this happens often.",
+  "Tester la connexion":"Test the connection",
+  "Le réseau est injoignable. Vérifie ta connexion.":"The network is unreachable. Check your connection.",
+  "L’API Books n’est pas activée sur ton projet Google Cloud. Cherche « Books API » dans la console et clique sur Activer.":"The Books API is not enabled on your Google Cloud project. Search for “Books API” in the console and click Enable.",
+  "La restriction de site web de ta clé ne correspond pas à cette adresse. Ajoute-la dans la console, ou retire la restriction le temps d’un essai.":"Your key’s website restriction does not match this address. Add it in the console, or remove the restriction for a test.",
+  "La clé est refusée par Google. Vérifie qu’elle est copiée en entier.":"Google rejects the key. Check that it was copied in full.",
+  "Google limite le débit. Attends une minute avant de réessayer.":"Google is throttling. Wait a minute before retrying.",
   "Déjà dans ta bibliothèque":"Already in your library",
   "Aperçu":"Preview", "Résumé":"Summary", "Éditeur":"Publisher",
   "Langue":"Language", "Paru le":"Published on", "Parution prévue le":"Due on",
@@ -1167,9 +1180,40 @@ const cleGB = () => (DB.settings.gbkey || CLE_GBOOKS || "").trim();
 function urlGB(chemin, params){
   const p = new URLSearchParams(params || {});
   if(cleGB()) p.set("key", cleGB());
-  if(DB.settings.pays) p.set("country", DB.settings.pays);
   return API_GB + chemin + "?" + p.toString();
 }
+/* Un seul appel de recherche a la fois : chaque frappe annule le precedent.
+   Sans cela, taper « Sarah » lancait cinq requetes qui s'attendaient les
+   unes les autres dans la file, et la plus ancienne pouvait revenir en
+   dernier et ecraser le bon resultat.                                    */
+let _ctrl = null;
+async function appelGB(params){
+  if(_ctrl) _ctrl.abort();
+  const c = _ctrl = new AbortController();
+  let r;
+  try{ r = await fetch(urlGB("/volumes", params), { signal:c.signal, headers:{ Accept:"application/json" } }); }
+  catch(e){
+    if(e && e.name === "AbortError") throw e;
+    const x = new Error("réseau injoignable"); x.reseau = true; throw x;
+  }
+  const txt = await r.text();
+  let d = null;
+  try{ d = JSON.parse(txt); }catch(e){}
+  if(!r.ok){
+    /* Google explique toujours pourquoi il refuse. On garde son message et
+       son motif : les afficher vaut mieux que de faire passer un refus
+       pour une absence de resultat.                                      */
+    const g = (d && d.error) || {};
+    const e = new Error(g.message || ("HTTP " + r.status));
+    e.status = r.status;
+    e.raison = (g.errors && g.errors[0] && g.errors[0].reason) || "";
+    throw e;
+  }
+  return d;
+}
+/* Un ISBN se cherche avec son prefixe, sinon Google le traite comme une
+   suite de mots et ne rend rien.                                        */
+const estISBN = q => /^[\d\s-]{10,20}$/.test(q) && q.replace(/\D/g, "").length >= 10;
 /* Google renvoie une edition par impression : le meme titre revient dix
    fois. On regroupe sur titre+auteur en gardant l'edition la mieux
    renseignee — celle qui a un nombre de pages et une couverture.       */
@@ -1185,19 +1229,41 @@ function dedoublonner(l){
   return [...par.values()];
 }
 async function chercher(q){
-  const d = await net.get(urlGB("/volumes", {
-    q, maxResults:40, printType:"books", orderBy:"relevance",
-    langRestrict: LANG() === "fr" ? "fr" : "en"
-  }));
+  q = String(q || "").trim();
+  const chiffres = q.replace(/\D/g, "");
+  /* Aucune restriction de langue : la langue de l'interface n'a rien a voir
+     avec celle des livres qu'on lit, et langRestrict ecartait sans le dire
+     tout ce qui n'etait pas dans la langue de l'application.             */
+  let d = await appelGB({ q: estISBN(q) ? "isbn:" + chiffres : q, maxResults:24, printType:"books" });
+  /* Un ISBN absent de l'index Google se rattrape parfois en clair. */
+  if(estISBN(q) && (!d || !d.totalItems)) d = await appelGB({ q:chiffres, maxResults:24 });
   if(!d || !d.items) return [];
   return dedoublonner(d.items.map(normVol));
 }
+/* La reverification passe encore par la file : c'est une rafale de requetes
+   sur toutes les sagas, le seul endroit ou l'etalement sert a quelque chose. */
 async function chercherSaga(sg){
   const q = 'intitle:"' + sg.titre.replace(/["]/g, "") + '"' +
             (sg.auteurs[0] ? ' inauthor:"' + sg.auteurs[0].replace(/["]/g, "") + '"' : "");
   const d = await net.get(urlGB("/volumes", { q, maxResults:40, printType:"books" }));
   if(!d || !d.items) return [];
   return dedoublonner(d.items.map(normVol));
+}
+/* Traduit le refus de Google en une phrase qui dit quoi faire. */
+function diagnostic(e){
+  const m = String((e && e.message) || e);
+  const r = (e && e.raison) || "";
+  if(e && e.reseau) return "Le réseau est injoignable. Vérifie ta connexion.";
+  if(r === "accessNotConfigured" || /has not been used in project|is disabled/i.test(m))
+    return "L’API Books n’est pas activée sur ton projet Google Cloud. Cherche « Books API » dans la console et clique sur Activer.";
+  if(/referer|referrer/i.test(m))
+    return "La restriction de site web de ta clé ne correspond pas à cette adresse. Ajoute-la dans la console, ou retire la restriction le temps d’un essai.";
+  if(r === "keyInvalid" || /API key not valid/i.test(m))
+    return "La clé est refusée par Google. Vérifie qu’elle est copiée en entier.";
+  if(r === "rateLimitExceeded" || (e && e.status === 429))
+    return "Google limite le débit. Attends une minute avant de réessayer.";
+  if(e && e.status === 403) return "Google refuse la requête : " + m;
+  return m;
 }
 
 /* ============================================================
@@ -1206,7 +1272,7 @@ async function chercherSaga(sg){
 const state = {
   tab:"biblio", fiche:null, tomeOuvert:null, cherche:false, q:"", res:null,
   charge:false, apercu:null, note:null, editTome:null, rattache:null,
-  max:60, maxJ:60, neuf:false, animer:false, verif:null, cible:null
+  max:60, maxJ:60, err:null, diag:null, neuf:false, animer:false, verif:null, cible:null
 };
 let corbeille = null;   /* ce qu'on vient de supprimer, garde le temps d'un remords */
 
@@ -1464,10 +1530,12 @@ function vueRecherche(){
     '</div></div>';
   if(state.charge) return h + '<div class="vide">Chargement…</div>';
   if(state.res === null) return h + '<div class="note" style="margin-top:16px">Les métadonnées viennent de Google Books, les couvertures d’Open Library.</div>';
-  if(state.res === "quota"){
-    return h + '<div class="vide"><b>Recherche impossible</b>Google Books limite les requêtes anonymes. Ajoute une clé dans les Réglages si cela revient souvent.</div>';
+  if(state.err){
+    return h + '<div class="vide"><b>Recherche impossible</b>' + esc(state.err) + '</div>' +
+      '<button class="btn full" data-act="diag" style="margin-top:4px">Tester la connexion</button>';
   }
-  if(!state.res.length) return h + '<div class="vide"><b>Aucun résultat</b>Essaie avec l’auteur, ou avec l’ISBN.</div>';
+  if(!state.res.length) return h + '<div class="vide"><b>Aucun résultat</b>Essaie avec l’auteur, ou avec l’ISBN.</div>' +
+    '<button class="btn full" data-act="diag" style="margin-top:4px">Tester la connexion</button>';
   h += '<div class="note" style="margin:14px 0 8px">' + state.res.length + ' résultats</div><div class="stack">';
   h += state.res.map(v => {
     const deja = Object.values(DB.sagas).some(sg => sg.tomes.some(t => t.i === v.i));
@@ -2034,6 +2102,9 @@ function vueReglages(){
     '<label class="lb">Clé Google Books</label>' +
     '<input class="tf" id="s-gb" value="' + esc(st.gbkey) + '" placeholder="AIza…">' +
     '<div class="note" style="margin-top:6px">Facultative. Sans elle, Google limite plus sévèrement les requêtes.</div>' +
+    '<button class="btn full" data-act="diag" style="margin-top:9px">Tester la connexion</button>' +
+    (state.diag ? '<div class="note" style="margin-top:7px;color:' +
+      (/correctement/.test(state.diag) ? "var(--vu)" : "var(--rouge)") + '">' + esc(state.diag) + '</div>' : "") +
     (quota && quota.q ? '<div style="margin-top:12px"><div class="note">' + octets(quota.u) + ' · ' +
       Math.round(quota.u / quota.q * 100) + ' % du quota utilisé</div>' +
       '<div class="jauge' + (quota.u / quota.q > .9 ? " plein" : "") + '"><i style="width:' +
@@ -2553,6 +2624,17 @@ document.addEventListener("click", async ev => {
     const k = cible.dataset.k;
     DB.settings[k] = !DB.settings[k]; sauver(); render(); return;
   }
+  if(a === "diag"){
+    state.diag = "…"; render();
+    try{
+      const d = await appelGB({ q:"tolkien", maxResults:1, printType:"books" });
+      state.diag = "Google répond correctement · " + (d && d.totalItems ? d.totalItems + " résultats" : "0 résultat") +
+        (cleGB() ? " · clé transmise" : " · sans clé");
+    }catch(e){ state.diag = e && e.name === "AbortError" ? null : diagnostic(e); }
+    render();
+    if(state.diag) toast(state.diag);
+    return;
+  }
   if(a === "export-json"){ exporterJSON(); return; }
   if(a === "export-csv"){ exporterCSV(); return; }
   if(a === "import-json"){ importerFichier(); return; }
@@ -2605,7 +2687,7 @@ document.addEventListener("input", ev => {
   if(el.id === "q"){
     state.q = el.value;
     clearTimeout(el._t);
-    el._t = setTimeout(lancerRecherche, 420);
+    el._t = setTimeout(lancerRecherche, 220);
   }
   if(el.id === "s-gb"){ DB.settings.gbkey = el.value.trim(); sauver(); }
   if(el.id === "s-gid"){ DB.settings.gid = el.value.trim(); sauver(); }
@@ -2633,10 +2715,18 @@ document.addEventListener("keydown", ev => {
 
 async function lancerRecherche(){
   const q = (state.q || "").trim();
-  if(q.length < 2){ state.res = null; render(); return; }
-  state.charge = true; render();
-  try{ state.res = await chercher(q); }
-  catch(e){ state.res = /quota/.test(String(e && e.message)) ? "quota" : []; }
+  if(q.length < 2){ state.res = null; state.err = null; render(); return; }
+  state.charge = true; state.err = null; render();
+  try{
+    state.res = await chercher(q);
+    state.err = null;
+  }catch(e){
+    /* Une requete annulee par la frappe suivante n'est pas une erreur : on
+       laisse la suivante finir, sans rien effacer a l'ecran.            */
+    if(e && e.name === "AbortError") return;
+    state.res = [];
+    state.err = diagnostic(e);
+  }
   state.charge = false; render();
 }
 /* Reverification : on relance la recherche sur chaque saga suivie et on
