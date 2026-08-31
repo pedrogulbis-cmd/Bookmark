@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Suivi de lectures personnel, hors ligne, donnees locales.">
-<title>Marge-page — suivi de lectures</title>
+<title>Bookmark — suivi de lectures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -333,7 +333,7 @@ label.lb{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;le
         <path d="M3.5 5h6a2 2 0 0 1 2 2v12a2.4 2.4 0 0 0-2-1.4h-6z" fill="currentColor" opacity=".55"/>
         <path d="M20.5 5h-6a2 2 0 0 0-2 2v12a2.4 2.4 0 0 1 2-1.4h6z" fill="currentColor"/>
       </svg>
-      Marge-page
+      Bookmark
     </div>
     <span class="ver" id="ver-chip">v0</span>
     <div class="top-sp"></div>
@@ -356,7 +356,7 @@ label.lb{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;le
 <script>
 "use strict";
 /* ============================================================
-   Marge-page — suivi de lectures personnel
+   Bookmark — suivi de lectures personnel
    Metadonnees : Google Books (sans cle, cle optionnelle).
    Couvertures : Open Library par ISBN, repli sur Google.
    Stockage : IndexedDB, cinq magasins, ecritures granulaires.
@@ -378,9 +378,14 @@ const API_COUV = "https://covers.openlibrary.org/b/isbn/";
              format change et qu'une migration est necessaire.
    Pour publier : incremente VERSION et ajoute une entree en tete de
    JOURNAL. Rien d'autre a toucher.                                     */
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const SCHEMA  = 1;
 const JOURNAL = [
+  { v:"0.1.2", d:"2026-08-31", t:"Bookmark", l:[
+    "L'application s'appelle désormais Bookmark.",
+    "La base locale garde son ancien nom : la renommer aurait ouvert une base vide et fait disparaître tes données sans prévenir.",
+    "Les sauvegardes Drive prennent le nouveau nom, mais les anciennes restent trouvées à la restauration."
+  ]},
   { v:"0.1.1", d:"2026-08-31", t:"Identifiants du site", l:[
     "Identifiant client Google et clé Books renseignés en tête de fichier : plus rien à configurer, ni pour toi ni pour un visiteur.",
     "Les champs des Réglages restent disponibles et gardent la priorité sur ces valeurs, pour utiliser un autre compte sans toucher au code."
@@ -472,7 +477,7 @@ const DICO = {
 
   /* agenda */
   "À paraître":"Upcoming", "Rien d’annoncé":"Nothing announced",
-  "Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Marge-page revérifier tes sagas.":"French publication dates are rarely published by the APIs. Add them by hand, or let Marge-page re-check your series.",
+  "Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Bookmark revérifier tes sagas.":"French publication dates are rarely published by the APIs. Add them by hand, or let Bookmark re-check your series.",
   "Ajouter un tome à paraître":"Add an upcoming volume",
   "Revérifier les sagas":"Re-check series",
   "Date estimée":"Estimated date", "Date annoncée":"Announced date",
@@ -480,7 +485,7 @@ const DICO = {
   "tomes inédits repérés":"new volumes spotted",
   "Aucun tome inédit":"No new volume",
   "Les métadonnées viennent de Google Books, les couvertures d’Open Library.":"Metadata comes from Google Books, covers from Open Library.",
-  "Marge-page relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.":"Marge-page re-runs the search on the series you follow and flags volumes it does not know. Nothing is added without you.",
+  "Bookmark relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.":"Bookmark re-runs the search on the series you follow and flags volumes it does not know. Nothing is added without you.",
   "Ajouter un tome":"Add a volume",
   "Effacer la totalité de tes données locales ? Cette action est sans retour.":"Erase all your local data? There is no way back.",
   "Dernière vérification":"Last check",
@@ -557,7 +562,7 @@ const REGLES = [
   [/^(\d+) p\/j$/,              (m, n) => n + " p/d"],
   [/^(\d+) tomes? non mesurés?$/, (m, n) => n + (n === "1" ? " volume" : " volumes") + " not measured"],
   [/^(\d+)(?:er|e|ᵉ) lecture$/, (m, n) => n + (n === "1" ? "st" : n === "2" ? "nd" : n === "3" ? "rd" : "th") + " reading"],
-  [/^Marge-page v(.+)$/,        (m, v) => "Marge-page v" + v],
+  [/^Bookmark v([\d.]+)$/,     (m, v) => "Bookmark v" + v],
   [/^(\d+) résultats?$/,        (m, n) => n + (n === "1" ? " result" : " results")],
   [/^(\d+) lus?$/,              (m, n) => n + " read"],
   [/^(\d+) \/ (\d+) tomes$/,    (m, a, b) => a + " / " + b + " volumes"],
@@ -572,7 +577,7 @@ const REGLES = [
                                 (m, n, c) => "Average of your rated volumes · " + n + " (" + c + " volumes)"],
   [/^Tome (\d+) · (.+)$/,       (m, n, t) => "Volume " + n + " · " + t],
   [/^(\d+) % du quota utilisé$/, (m, n) => n + " % of quota used"],
-  [/^Marge-page est passée en v(.+)$/, (m, v) => "Marge-page is now on v" + v],
+  [/^Bookmark passe en v(.+)$/, (m, v) => "Bookmark is now on v" + v],
   [/^Import terminé · (\d+) sagas, (\d+) tomes, (\d+) lectures$/,
                                 (m, a, b, c) => "Import complete · " + a + " series, " + b + " volumes, " + c + " readings"],
   [/^Sauvegarde récupérée · (\d+) sagas, (\d+) lectures$/,
@@ -580,8 +585,8 @@ const REGLES = [
   [/^Sauvegarde déposée · (.+)$/, (m, x) => "Backup uploaded · " + x],
   [/^Drive : (.+)$/,            (m, x) => "Drive: " + x],
   [/^Fichier illisible : (.+)$/, (m, x) => "Unreadable file: " + x],
-  [/^Marge-page v(.+) · métadonnées Google Books, couvertures Open Library$/,
-                                (m, v) => "Marge-page v" + v + " · metadata from Google Books, covers from Open Library"]
+  [/^Bookmark v(.+) · métadonnées Google Books, couvertures Open Library$/,
+                                (m, v) => "Bookmark v" + v + " · metadata from Google Books, covers from Open Library"]
 ];
 
 function traduireTexte(t){
@@ -676,7 +681,7 @@ const DEFAULTS = {
   settings:{
     theme:"sombre", langue:"en", tri:"activite", filtre:"all",
     hs:false, fenetre:60, pays:"FR", gbkey:"", gid:"",
-    gdAuto:true, gdFichier:"", gdDossier:"", gdMail:"", gdNom:"Marge-page"
+    gdAuto:true, gdFichier:"", gdDossier:"", gdMail:"", gdNom:"Bookmark"
   },
   meta:{ created:Date.now(), vue:null, modifie:0, cloud:0, cloudErr:null, exporte:0, verif:0 }
 };
@@ -685,6 +690,9 @@ let pret = false;
 let stockagePlein = false;
 
 const IDB = (() => {
+  /* Le nom de la base ne suit pas celui de l'application : le renommer
+     ouvrirait une base vide et orphelinerait, sans un mot, tout ce qui est
+     deja enregistre. Il ne changera jamais.                              */
   const NOM = "margepage", V = 1;
   let db = null;
   const prom = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -760,7 +768,7 @@ const sale = { sagas:new Set(), suppr:new Set(), lect:new Set(), rythme:new Set(
                notes:new Set(), supprNotes:new Set(), kv:false };
 let _fl, _cloud, _cloudQuand = 0;
 
-/* interne = true pour les ecritures que Marge-page se declenche a elle-meme,
+/* interne = true pour les ecritures que Bookmark se declenche a elle-meme,
    comme l'horodatage d'un depot : elles ne comptent pas comme une
    modification de tes donnees, sinon chaque depot en appellerait un autre. */
 function planifier(interne){
@@ -1832,7 +1840,7 @@ function vueAgenda(){
 
   let h = '<div class="eyebrow">À paraître' + (l.length ? '<b>' + l.length + '</b>' : "") + '</div>';
   if(!l.length){
-    h += '<div class="vide"><b>Rien d’annoncé</b>Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Marge-page revérifier tes sagas.</div>';
+    h += '<div class="vide"><b>Rien d’annoncé</b>Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Bookmark revérifier tes sagas.</div>';
   }else{
     let moisCourant = "";
     h += '<div class="stack">';
@@ -1854,7 +1862,7 @@ function vueAgenda(){
   }
 
   h += '<div class="eyebrow">Revérifier les sagas</div><div class="card" style="padding:13px">' +
-    '<div class="note">Marge-page relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.</div>';
+    '<div class="note">Bookmark relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.</div>';
   if(DB.meta.verif) h += '<div class="note" style="margin-top:7px">Dernière vérification · ' + esc(fmtDate(jourISO(new Date(DB.meta.verif)))) + '</div>';
   if(state.verif && state.verif.length){
     h += '<div class="eyebrow" style="margin:14px 0 8px">' + state.verif.length + ' tomes inédits repérés</div><div class="stack">' +
@@ -2039,7 +2047,7 @@ function vueReglages(){
       '<span class="cl-d">' + c.d + '</span><span class="cl-t">' + esc(c.t) + '</span></div>' +
       '<ul>' + c.l.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></div>').join("") + '</div>';
 
-  h += '<p class="note" style="text-align:center;margin:22px 0 6px">Marge-page v' + VERSION +
+  h += '<p class="note" style="text-align:center;margin:22px 0 6px">Bookmark v' + VERSION +
     ' · métadonnées Google Books, couvertures Open Library</p>';
   return h;
 }
@@ -2048,7 +2056,7 @@ function vueReglages(){
    SAUVEGARDE GOOGLE DRIVE
    Flux OAuth « jeton » de Google Identity Services : pas de secret cote
    client, pas de jeton de rafraichissement. Portee drive.file :
-   Marge-page ne voit que les fichiers qu'elle a crees.
+   Bookmark ne voit que les fichiers qu'elle a crees.
    ============================================================ */
 const GD = { jeton:null, expire:0, client:null, attente:[], enCours:false };
 const gdClient = () => ((DB.settings && DB.settings.gid) || GID_SITE || "").trim();
@@ -2108,8 +2116,11 @@ async function gdAppel(url, opts, interactif){
   if(!r.ok) throw new Error("Drive " + r.status + " " + (await r.text()).slice(0, 120));
   return r;
 }
-const GD_FICHIER = "margepage-sauvegarde.json";
-const gdNomDossier = () => (DB.settings.gdNom || "Marge-page").replace(/['\\]/g, "");
+const GD_FICHIER = "bookmark-sauvegarde.json";
+/* Nom porte par les sauvegardes d'avant le renommage. On le cherche encore :
+   sans lui, restaurer sur un appareil neuf ne trouverait rien.           */
+const GD_ANCIEN  = "margepage-sauvegarde.json";
+const gdNomDossier = () => (DB.settings.gdNom || "Bookmark").replace(/['\\]/g, "");
 
 async function gdDossier(interactif){
   if(DB.settings.gdDossier) return DB.settings.gdDossier;
@@ -2128,7 +2139,7 @@ async function gdDossier(interactif){
   return id;
 }
 function contenuSauvegarde(){
-  return JSON.stringify({ ...DB, app:"margepage", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() });
+  return JSON.stringify({ ...DB, app:"bookmark", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() });
 }
 async function gdRetenirCompte(){
   if(DB.settings.gdMail) return;
@@ -2156,7 +2167,7 @@ async function gdEnvoyer(interactif){
       }
     }
     const dossier = await gdDossier(interactif);
-    const lim = "margepage" + Date.now();
+    const lim = "bookmark" + Date.now();
     const corps = "--" + lim + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
       JSON.stringify({ name:GD_FICHIER, parents:[dossier] }) + "\r\n" +
       "--" + lim + "\r\nContent-Type: application/json\r\n\r\n" + contenu + "\r\n--" + lim + "--";
@@ -2169,7 +2180,7 @@ async function gdEnvoyer(interactif){
 }
 async function gdRecuperer(interactif){
   if(!DB.settings.gdFichier){
-    const q = "name='" + GD_FICHIER + "' and trashed=false";
+    const q = "(name='" + GD_FICHIER + "' or name='" + GD_ANCIEN + "') and trashed=false";
     const r = await gdAppel("https://www.googleapis.com/drive/v3/files?fields=files(id,modifiedTime)&orderBy=modifiedTime desc&q=" +
       encodeURIComponent(q), null, interactif);
     const d = await r.json();
@@ -2238,8 +2249,8 @@ function telecharger(nom, contenu, mime){
   setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 500);
 }
 function exporterJSON(){
-  telecharger("margepage-v" + VERSION + "-" + todayISO() + ".json",
-    JSON.stringify({ ...DB, app:"margepage", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() }, null, 1));
+  telecharger("bookmark-v" + VERSION + "-" + todayISO() + ".json",
+    JSON.stringify({ ...DB, app:"bookmark", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() }, null, 1));
   DB.meta.exporte = Date.now(); sauver(true);
   toast("Enregistré");
 }
@@ -2256,7 +2267,7 @@ function exporterCSV(){
               x.page || "", x.etat, n ? n.n : "", n ? n.t : ""].map(csvC).join(","));
     });
   }));
-  telecharger("margepage-v" + VERSION + "-lectures-" + todayISO() + ".csv", l.join("\n"), "text/csv;charset=utf-8");
+  telecharger("bookmark-v" + VERSION + "-lectures-" + todayISO() + ".csv", l.join("\n"), "text/csv;charset=utf-8");
 }
 /* Fusion d'une sauvegarde, jamais destructive : rien n'est ecrase. Les
    sagas absentes sont ajoutees, les lectures reunies par (tome, debut),
@@ -2674,7 +2685,7 @@ async function demarrer(){
     if(!Object.keys(DB.sagas).length && !DB.meta.vue){ DB.meta.vue = VERSION; sauver(true); }
     else{
       state.neuf = true;
-      setTimeout(() => toast("Marge-page est passée en v" + VERSION), 1400);
+      setTimeout(() => toast("Bookmark passe en v" + VERSION), 1400);
     }
   }
   await mesurerQuota();
