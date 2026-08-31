@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
+<meta name="theme-color" content="#12161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Suivi de lectures personnel, hors ligne, donnees locales.">
+<title>Marge-page — suivi de lectures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312161b'/%3E%3Cpath d='M7 8.5h7.5a2 2 0 0 1 2 2V24a2.6 2.6 0 0 0-2-1.6H7z' fill='%23e9e4da'/%3E%3Cpath d='M25 8.5h-6.5a2 2 0 0 0-2 2V24a2.6 2.6 0 0 1 2-1.6H25z' fill='%2354b3d6'/%3E%3C/svg%3E">
+<style>
+:root{
+  /* Theme sombre — la lecture de nuit, encre bleue sur creme */
+  --encre:#12161b; --carte:#1a2028; --carte2:#232b35; --trait:#323c49;
+  --papier:#e9e4da; --gris:#8b95a3;
+  --signal:#54b3d6; --signalF:rgba(84,179,214,.14); --signalB:rgba(84,179,214,.42); --surSignal:#062430;
+  --vu:#7ee0b8;     --vuF:rgba(126,224,184,.12);    --vuB:rgba(126,224,184,.35);    --surVu:#12352a;
+  --rouge:#ff5f6d;  --rougeB:rgba(255,95,109,.35);
+  --voile:rgba(18,22,27,.92);
+  --grain:#fff; --grainO:.035;
+  --lisere:rgba(233,228,218,.08);
+  --bAir:#43506180; --bFut:#242c36; --bRev:#3f6b5c;
+  --or:#f5c451;
+  --r:12px;
+  --tab:calc(60px + env(safe-area-inset-bottom));
+}
+html[data-theme="clair"]{
+  /* Theme clair — la page de papier creme, meme encre bleue */
+  --encre:#f5f2ec; --carte:#fffdf8; --carte2:#ebe6dc; --trait:#dcd5c8;
+  --papier:#20242b; --gris:#67707c;
+  --signal:#0e6f92; --signalF:rgba(14,111,146,.09); --signalB:rgba(14,111,146,.32); --surSignal:#fff;
+  --vu:#0f7a5a;     --vuF:rgba(15,122,90,.09);      --vuB:rgba(15,122,90,.32);      --surVu:#fff;
+  --rouge:#c92a4a;  --rougeB:rgba(201,42,74,.32);
+  --voile:rgba(245,242,236,.93);
+  --grain:#000; --grainO:.02;
+  --lisere:rgba(32,36,43,.1);
+  --bAir:#bcb3a4; --bFut:#e7e1d5; --bRev:#8fc9b4;
+  --or:#d99b06;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--encre);color:var(--papier);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+body::before{ /* grain de papier tres leger */
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:var(--grainO);
+  background-image:repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 3px);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+a{color:var(--signal)}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:700;margin:0;letter-spacing:-.02em}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* ------------ ossature ------------- */
+.wrap{max-width:680px;margin:0 auto;padding:0 14px calc(var(--tab) + 24px);position:relative;z-index:1}
+header.top{
+  position:sticky;top:0;z-index:30;background:var(--voile);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--trait);
+  padding-top:env(safe-area-inset-top);
+}
+.top-in{max-width:680px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.mark{display:flex;align-items:center;gap:8px;font-family:Archivo;font-weight:700;
+  font-size:17px;letter-spacing:.14em;text-transform:uppercase}
+.mark svg{display:block}
+.top-sp{flex:1}
+.ver{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.04em;color:var(--gris);
+  border:1px solid var(--trait);background:var(--carte);border-radius:6px;padding:2px 6px;align-self:center}
+.ver.neuf{color:var(--signal);border-color:var(--signalB);background:var(--signalF)}
+.cl{border-top:1px solid var(--trait);padding:11px 0}
+.cl:first-of-type{border-top:0;padding-top:2px}
+.cl-h{display:flex;align-items:baseline;gap:9px}
+.cl-v{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600}
+.cl-d{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--gris);letter-spacing:.08em}
+.cl-t{font-size:12.5px;color:var(--gris);margin-left:auto}
+.cl ul{margin:7px 0 0;padding-left:17px}
+.cl li{font-size:13px;line-height:1.55;margin-bottom:3px}
+.cl li::marker{color:var(--signal)}
+.iconbtn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  background:var(--carte);border:1px solid var(--trait);color:var(--papier)}
+.iconbtn:active{background:var(--carte2)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--gris);display:flex;align-items:center;gap:8px;margin:22px 0 10px}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--trait)}
+.eyebrow b{color:var(--signal);font-weight:600}
+.note{font-size:12.5px;color:var(--gris);line-height:1.55}
+.vide{text-align:center;color:var(--gris);padding:44px 16px;font-size:14px}
+.vide b{display:block;font-family:Archivo;font-size:17px;color:var(--papier);margin-bottom:6px}
+
+/* ------------ barre d'onglets ------------- */
+nav.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:var(--voile);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--trait);padding-bottom:env(safe-area-inset-bottom);
+}
+.tabs-in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gris);
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+  border-top:2px solid transparent;margin-top:-1px}
+.tab.on{color:var(--papier);border-top-color:var(--signal)}
+.tab.on svg{color:var(--signal)}
+.tab .badge{position:absolute;transform:translate(14px,-6px);background:var(--signal);color:var(--surSignal);
+  border-radius:9px;padding:0 5px;font-size:9px;font-weight:600;line-height:14px}
+.tab-wrap{position:relative;display:flex}
+
+/* ------------ cartes ------------- */
+.card{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);overflow:hidden}
+.row{display:flex;gap:12px;padding:11px;align-items:flex-start;width:100%;text-align:left}
+.poster{width:58px;height:88px;border-radius:5px;background:var(--carte2);
+  flex:0 0 58px;position:relative;overflow:hidden}
+.poster.lg{width:112px;height:170px;flex:0 0 112px}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--lisere);border-radius:5px;
+  background:linear-gradient(90deg,rgba(0,0,0,.22) 0 3px,transparent 3px 7px);pointer-events:none}
+.ph{display:grid;place-items:center;color:var(--trait);font-family:Archivo;font-size:22px;font-weight:700;height:100%}
+.info{min-width:0;flex:1}
+.title{font-family:Archivo;font-weight:600;font-size:15.5px;line-height:1.2;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{color:var(--gris);font-size:12.5px;margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.code{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;letter-spacing:.04em;
+  background:var(--carte2);border:1px solid var(--trait);color:var(--papier);
+  padding:1px 6px;border-radius:5px;display:inline-block}
+.code.next{background:var(--signalF);border-color:var(--signalB);color:var(--signal)}
+.code.vu{background:var(--vuF);border-color:var(--vuB);color:var(--vu)}
+.code.etoile{background:rgba(245,196,81,.12);border-color:var(--or);color:var(--or)}
+.etat{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;
+  letter-spacing:.02em;padding:1px 7px;border-radius:5px;border:1px solid var(--trait);
+  background:var(--carte2);color:var(--gris);white-space:nowrap}
+.etat::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  margin-right:5px;vertical-align:1px;border:1px solid var(--gris);background:transparent}
+.etat.en{color:var(--papier)}
+.etat.en::before{background:var(--signal);border-color:var(--signal)}
+.etat.fini{color:var(--papier)}
+.etat.fini::before{background:var(--vu);border-color:var(--vu)}
+
+/* ------------ SIGNATURE : la tranche du livre ------------- */
+/* Une saga se lit comme une rangee de tranches sur une etagere : un trait par
+   tome, large a proportion de son epaisseur reelle en pages.               */
+.tranche{display:flex;gap:1.5px;height:9px;margin-top:9px;border-radius:2px;overflow:hidden}
+.tranche i{min-width:2px;background:var(--trait);border-radius:1px}
+.tranche i.a{background:var(--bAir)}            /* paru, pas lu */
+.tranche i.w{background:var(--vu)}              /* lu */
+.tranche i.p{background:linear-gradient(90deg,var(--vu) var(--x,0%),var(--bAir) var(--x,0%))} /* en cours */
+.tranche i.r{background:var(--bRev)}            /* lu lors d'une lecture precedente */
+.tranche i.f{background:var(--bFut)}            /* a paraitre */
+.tranche i.ab{background:repeating-linear-gradient(45deg,var(--bAir) 0 3px,transparent 3px 6px)}
+.tranchemeta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 9px;margin-top:6px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--gris);letter-spacing:.03em}
+
+/* ------------ barre de progression en pages ------------- */
+.bar{height:7px;border-radius:3px;background:var(--carte2);overflow:hidden;
+  box-shadow:inset 0 0 0 1px var(--trait)}
+.bar i{display:block;height:100%;background:var(--signal);border-radius:3px}
+.bar.fini i{background:var(--vu)}
+/* Un total de pages corrige a la main porte un lisere dore : on doit pouvoir
+   savoir d'ou vient le denominateur sans ouvrir la fiche.                  */
+.bar.man{box-shadow:inset 0 0 0 1px var(--or)}
+.barmeta{display:flex;justify-content:space-between;gap:9px;margin-top:5px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--gris)}
+
+/* ------------ compteur de pages ------------- */
+.pg{display:flex;align-items:center;gap:7px;margin-top:9px}
+.pg input{width:72px;background:var(--carte2);border:1px solid var(--trait);border-radius:8px;
+  padding:8px 9px;font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;
+  text-align:center;outline:none}
+.pg input:focus{border-color:var(--signalB);background:var(--signalF)}
+.pg .tot{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--gris)}
+.pgadd{display:flex;gap:5px;margin-left:auto}
+.pgadd button{padding:7px 9px;border-radius:8px;border:1px solid var(--signalB);
+  background:var(--signalF);color:var(--signal);font-family:"IBM Plex Mono",monospace;
+  font-size:11.5px;font-weight:600}
+.pgadd button:active{background:var(--signal);color:var(--surSignal);transform:scale(.95)}
+
+/* ------------ etincelle du rythme ------------- */
+.spark{display:flex;align-items:flex-end;gap:1.5px;height:38px;margin:10px 0 0}
+.spark i{flex:1 1 0;min-width:1.5px;background:var(--signal);border-radius:1px;opacity:.85;min-height:1px}
+.spark i.z{background:var(--trait);opacity:.5;height:1px !important}
+.spark i.auj{background:var(--or)}
+
+/* ------------ notes ------------- */
+.etoiles{display:inline-flex;gap:2px;flex:0 0 auto}
+.et{position:relative;width:22px;height:22px;font-size:20px;line-height:22px;color:var(--trait);flex:0 0 22px}
+.et::before{content:"\2605"}
+.et i{position:absolute;left:0;top:0;overflow:hidden;color:var(--or);white-space:nowrap;height:100%}
+.et i::before{content:"\2605"}
+.etoiles.inter .et{width:30px;height:30px;font-size:28px;line-height:30px;flex:0 0 30px}
+.et button{position:absolute;top:0;height:100%;width:50%;opacity:0;cursor:pointer;padding:0;border:0}
+.et button.g{left:0} .et button.d{right:0}
+.note-val{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;color:var(--or)}
+.note-bloc{background:var(--carte2);border:1px solid var(--trait);border-radius:10px;padding:2px 12px;margin:0 0 10px}
+.note-ligne{padding:9px 0;border-top:1px solid var(--trait)}
+.note-ligne:first-child{border-top:0}
+.note-ligne:not(.act){opacity:.72}
+.note-pli>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
+.note-pli>summary::-webkit-details-marker{display:none}
+.note-pli>summary>.note-ligne{flex:1;min-width:0}
+.note-plus{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--gris);
+  border:1px solid var(--trait);border-radius:5px;padding:2px 7px;white-space:nowrap;flex:0 0 auto}
+.note-pli:not([open])>summary>.note-plus::after{content:" \25BE"}
+.note-pli[open]>summary>.note-plus::after{content:" \25B4"}
+.note-ouvre{display:flex;align-items:center;gap:9px;width:100%;text-align:left}
+.note-vide{font-size:13px;color:var(--gris)}
+.note-crayon{margin-left:auto;font-size:11.5px;color:var(--signal);font-weight:600}
+.note-texte{font-size:13px;line-height:1.6;color:var(--gris);margin:8px 0 0;white-space:pre-wrap}
+.note-rang{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;color:var(--gris);
+  border:1px solid var(--trait);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.note-date{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--gris);margin-left:auto}
+.fav{position:absolute;top:3px;right:4px;z-index:2;font-size:13px;line-height:1;color:var(--or);
+  text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.8)}
+.fav::before{content:"\2605"}
+
+/* ------------ boutons ------------- */
+.check{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--trait);
+  display:grid;place-items:center;color:var(--gris);align-self:center;background:var(--carte2)}
+.check.on{background:var(--vu);border-color:var(--vu);color:var(--surVu)}
+.check:active{transform:scale(.92)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 15px;
+  border-radius:10px;background:var(--carte2);border:1px solid var(--trait);
+  font-weight:600;font-size:14px}
+.btn:active{background:var(--trait)}
+.btn.pri{background:var(--signal);border-color:var(--signal);color:var(--surSignal)}
+.btn.ok{background:var(--vu);border-color:var(--vu);color:var(--surVu)}
+.btn.dgr{color:var(--rouge);border-color:var(--rougeB)}
+.btn.etoile{color:var(--or);border-color:var(--or)}
+.btn.full{width:100%}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+.btn[disabled]{opacity:.45}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;-ms-overflow-style:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:6px 12px;border-radius:20px;background:var(--carte);
+  border:1px solid var(--trait);color:var(--gris);font-size:12.5px;font-weight:500}
+.chip.on{background:var(--papier);border-color:var(--papier);color:var(--encre);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:9px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ops{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:9px 9px 9px 0;align-items:stretch}
+.op{width:34px;height:34px;border-radius:9px;flex:0 0 34px;display:grid;place-items:center;
+  border:1px solid var(--trait);background:var(--carte2);color:var(--gris)}
+.op:active{transform:scale(.92)}
+.op.on{color:var(--signal);border-color:var(--signalB);background:var(--signalF)}
+.op.fa{color:var(--or);border-color:var(--or)}
+.op[data-act="favori"]{font-size:15px;line-height:1}
+.op.sup:active{color:var(--rouge);border-color:var(--rougeB)}
+.card.arch{opacity:.5}
+.card.arch .poster{filter:grayscale(1)}
+
+/* ------------ recherche ------------- */
+.search{display:flex;align-items:center;gap:9px;background:var(--carte);border:1px solid var(--trait);
+  border-radius:11px;padding:0 12px}
+.search input{flex:1;background:none;border:0;outline:none;padding:12px 0;font-size:16px}
+.search input::placeholder{color:var(--gris)}
+
+/* ------------ fiche ------------- */
+.sheet{position:fixed;inset:0;z-index:60;background:var(--encre);overflow-y:auto;
+  overscroll-behavior:contain}
+.sheet.neuve{animation:up .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.sheet-in{max-width:680px;margin:0 auto;padding:0 14px calc(var(--tab) + 30px)}
+.sheet-top{position:sticky;top:0;z-index:5;background:var(--voile);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--trait);
+  padding-top:env(safe-area-inset-top);margin:0 -14px 14px;padding-left:14px;padding-right:14px}
+.sheet-top-in{display:flex;align-items:center;gap:10px;padding:9px 0;max-width:680px;margin:0 auto}
+.sheet-top-in .t{font-family:Archivo;font-weight:600;font-size:15px;flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tome{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-top:1px solid var(--trait)}
+.tome:first-of-type{border-top:0}
+.tome .n{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;color:var(--gris);
+  border:1px solid var(--trait);border-radius:5px;padding:2px 6px;flex:0 0 auto;margin-top:1px}
+.tome.lu .n{color:var(--vu);border-color:var(--vuB);background:var(--vuF)}
+.tome .tt{font-family:Archivo;font-weight:600;font-size:14.5px;line-height:1.25}
+.tome .meta{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--gris);margin-top:3px}
+
+/* ------------ modal ------------- */
+.voile{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;
+  align-items:flex-end;justify-content:center;padding:14px;
+  padding-bottom:calc(var(--tab) + 14px);backdrop-filter:blur(2px)}
+.modal{background:var(--carte);border:1px solid var(--trait);border-radius:16px;width:100%;
+  max-width:520px;padding:15px;max-height:78vh;overflow-y:auto;animation:up .2s cubic-bezier(.2,.8,.3,1)}
+.modal h2{font-size:18px;margin-bottom:3px}
+@media(min-width:520px){.voile{align-items:center}}
+textarea.ta{width:100%;min-height:110px;background:var(--carte2);border:1px solid var(--trait);
+  border-radius:10px;padding:11px;outline:none;resize:vertical;font-size:15px;line-height:1.5}
+textarea.ta:focus{border-color:var(--signalB)}
+input.tf{width:100%;background:var(--carte2);border:1px solid var(--trait);border-radius:10px;
+  padding:11px;outline:none;font-size:16px}
+input.tf:focus{border-color:var(--signalB)}
+select.tf{width:100%;background:var(--carte2);border:1px solid var(--trait);border-radius:10px;
+  padding:11px;outline:none;font-size:15px}
+label.lb{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--gris);margin:12px 0 5px}
+
+/* ------------ reglages ------------- */
+.set{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:13px;margin-bottom:9px}
+.set h3{font-size:14.5px;margin-bottom:3px}
+.lig{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--trait)}
+.lig:first-of-type{border-top:0}
+.lig .l{flex:1;min-width:0;font-size:14px}
+.tg{width:44px;height:26px;border-radius:13px;background:var(--trait);position:relative;flex:0 0 44px}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:var(--papier);transition:transform .16s}
+.tg.on{background:var(--signal)}
+.tg.on::after{transform:translateX(18px);background:var(--surSignal)}
+.jauge{height:6px;border-radius:3px;background:var(--carte2);overflow:hidden;margin-top:7px}
+.jauge i{display:block;height:100%;background:var(--signal)}
+.jauge.plein i{background:var(--rouge)}
+
+/* ------------ toast ------------- */
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);
+  bottom:calc(var(--tab) + 14px);z-index:90;background:var(--carte);border:1px solid var(--trait);
+  border-radius:11px;padding:11px 14px;font-size:13.5px;box-shadow:0 8px 26px rgba(0,0,0,.4);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100% - 28px);
+  display:flex;align-items:center;gap:12px}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.agir{pointer-events:auto}
+.toast-act{color:var(--signal);font-weight:600;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="mark">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3.5 5h6a2 2 0 0 1 2 2v12a2.4 2.4 0 0 0-2-1.4h-6z" fill="currentColor" opacity=".55"/>
+        <path d="M20.5 5h-6a2 2 0 0 0-2 2v12a2.4 2.4 0 0 1 2-1.4h6z" fill="currentColor"/>
+      </svg>
+      Marge-page
+    </div>
+    <span class="ver" id="ver-chip">v0</span>
+    <div class="top-sp"></div>
+    <button class="iconbtn" data-act="go-search" aria-label="Rechercher un livre">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap" id="view"></main>
+
+<nav class="tabs">
+  <div class="tabs-in" id="tabs"></div>
+</nav>
+
+<div id="sheet"></div>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Marge-page — suivi de lectures personnel
+   Metadonnees : Google Books (sans cle, cle optionnelle).
+   Couvertures : Open Library par ISBN, repli sur Google.
+   Stockage : IndexedDB, cinq magasins, ecritures granulaires.
+   ============================================================ */
+
+/* ---------- identifiants du site ----------
+   Renseignes ici par le proprietaire du site, ils valent pour tous les
+   visiteurs et font disparaitre toute configuration. Laisses vides,
+   chacun peut mettre les siens dans les Reglages.                      */
+const GID_SITE  = "60704834299-4ob96jl0b04i02h3d2jo6dd6pfu14dqo.apps.googleusercontent.com";   // identifiant client Google (sauvegarde Drive)
+const CLE_GBOOKS = "";  // cle Google Books, facultative
+
+const API_GB  = "https://www.googleapis.com/books/v1";
+const API_COUV = "https://covers.openlibrary.org/b/isbn/";
+
+/* ---------- version de l'application ----------
+   VERSION : ce que tu lis dans l'entete et dans les sauvegardes.
+   SCHEMA  : structure des donnees. A incrementer seulement quand le
+             format change et qu'une migration est necessaire.
+   Pour publier : incremente VERSION et ajoute une entree en tete de
+   JOURNAL. Rien d'autre a toucher.                                     */
+const VERSION = "0.1.0";
+const SCHEMA  = 1;
+const JOURNAL = [
+  { v:"0.1.0", d:"2026-08-30", t:"Première version", l:[
+    "Bibliothèque de sagas : un tome isolé forme une saga d'un seul tome, tout se range pareil.",
+    "Progression en pages, pas en cases cochées. La barre dit où tu en es dans le tome, la tranche où tu en es dans la saga.",
+    "Le Journal tient la saisie du soir et calcule ta vitesse réelle sur soixante jours, jours sans lecture compris.",
+    "Notes en demi-étoiles et critique écrite, au tome et à la saga, avec une entrée par relecture.",
+    "Métadonnées Google Books, couvertures Open Library par ISBN avec repli.",
+    "Le nombre de pages vient de l'API mais reste corrigeable : une fois corrigé, il n'est plus jamais réécrit."
+  ]}
+];
+
+/* ============================================================
+   TRADUCTION
+   L'application est ecrite en francais. L'anglais s'obtient en
+   traduisant les noeuds de texte apres le rendu, jamais dans la
+   logique : aucune condition de langue ne traverse le code metier.
+   ============================================================ */
+const DICO = {
+  /* onglets et entete */
+  "Bibliothèque":"Library", "Journal":"Journal", "Agenda":"Agenda",
+  "Stats":"Stats", "Réglages":"Settings",
+  "Rechercher un livre":"Search for a book",
+  "Titre, auteur, ISBN…":"Title, author, ISBN…",
+  "Retour":"Back", "Fermer":"Close", "Annuler":"Undo", "Enregistrer":"Save",
+  "Supprimer":"Delete", "Modifier":"Edit", "Ajouter":"Add", "Filtres":"Filters",
+  "Afficher plus":"Show more", "Chargement…":"Loading…",
+
+  /* statuts et filtres */
+  "Toutes":"All", "À lire":"To read", "En cours":"Reading", "Lu":"Read",
+  "Abandonné":"Abandoned", "Abandonnée":"Abandoned", "Abandonnées":"Abandoned",
+  "Archivées":"Archived", "Favoris":"Favourites", "Archiver":"Archive",
+  "Sortir des archives":"Unarchive", "Mettre en favori":"Add to favourites",
+  "Retirer des favoris":"Remove from favourites", "Favori":"Favourite",
+  "Reprises":"Resumable", "Terminées":"Finished",
+  "Tri":"Sort", "Activité":"Activity", "Titre":"Title", "Auteur":"Author",
+  "Parution":"Publication", "Note":"Rating", "Pages":"Pages",
+
+  /* bibliotheque */
+  "Ta bibliothèque est vide":"Your library is empty",
+  "Cherche un titre avec la loupe, en haut à droite.":"Search for a title with the magnifier, top right.",
+  "saga":"series", "sagas":"series", "tome":"volume", "tomes":"volumes",
+  "tome unique":"single volume", "Tome":"Volume",
+  "Nouvelle saga":"New series", "Rattacher à une saga":"Add to an existing series",
+  "Aucune saga pour l’instant":"No series yet",
+  "Retirer de la bibliothèque":"Remove from library",
+  "Saga retirée":"Series removed", "Tome retiré":"Volume removed",
+  "Lecture retirée":"Reading removed", "Note retirée":"Rating removed",
+
+  /* lecture et progression */
+  "Commencer":"Start", "Reprendre":"Resume", "Terminer":"Finish",
+  "Abandonner":"Abandon", "Relire":"Read again", "Marquer lu":"Mark as read",
+  "page":"page", "pages":"pages", "p.":"p.",
+  "Page courante":"Current page", "Total":"Total",
+  "Aucune lecture en cours":"No reading in progress",
+  "Ouvre un tome et appuie sur Commencer.":"Open a volume and tap Start.",
+  "Lectures":"Readings", "lecture":"reading", "lectures":"readings",
+  "relecture":"re-read", "relectures":"re-reads",
+  "Historique de lecture":"Reading history",
+  "Terminé le":"Finished on", "Commencé le":"Started on",
+  "Abandonné à la page":"Abandoned on page",
+  "Pages corrigées à la main":"Page count set by hand",
+  "Nombre de pages":"Number of pages",
+  "Le total vient de Google Books. Corrige-le pour ton édition : une fois corrigé, il ne sera plus jamais réécrit.":"The total comes from Google Books. Correct it for your own edition: once corrected it is never overwritten again.",
+
+  /* rythme */
+  "Rythme":"Pace", "par jour":"per day", "p/j":"p/d",
+  "en jours de lecture":"on reading days",
+  "sur 60 jours":"over 60 days",
+  "Pas encore assez d’historique pour estimer ta vitesse.":"Not enough history yet to estimate your pace.",
+  "Estimation indisponible":"No estimate available",
+  "au rythme actuel":"at your current pace",
+  "Aujourd’hui":"Today", "Hier":"Yesterday",
+  "Rien lu ce jour-là":"Nothing read that day",
+  "jour":"day", "jours":"days", "mois":"months",
+
+  /* notes */
+  "Ta note":"Your rating", "Note de la saga":"Series rating",
+  "Moyenne de tes tomes notés":"Average of your rated volumes",
+  "Pas encore noté":"Not rated yet",
+  "Noter":"Rate", "Critique":"Review",
+  "Ce que tu en as pensé…":"What you thought of it…",
+  "Ajouter une note":"Add a rating",
+  "Remplace la note du":"Replaces the rating from",
+  "Ajoute une nouvelle note à l’historique":"Adds a new rating to the history",
+  "autre":"other", "autres":"others",
+
+  /* agenda */
+  "À paraître":"Upcoming", "Rien d’annoncé":"Nothing announced",
+  "Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Marge-page revérifier tes sagas.":"French publication dates are rarely published by the APIs. Add them by hand, or let Marge-page re-check your series.",
+  "Ajouter un tome à paraître":"Add an upcoming volume",
+  "Revérifier les sagas":"Re-check series",
+  "Date estimée":"Estimated date", "Date annoncée":"Announced date",
+  "tome inédit repéré":"new volume spotted",
+  "tomes inédits repérés":"new volumes spotted",
+  "Aucun tome inédit":"No new volume",
+  "Les métadonnées viennent de Google Books, les couvertures d’Open Library.":"Metadata comes from Google Books, covers from Open Library.",
+  "Marge-page relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.":"Marge-page re-runs the search on the series you follow and flags volumes it does not know. Nothing is added without you.",
+  "Ajouter un tome":"Add a volume",
+  "Effacer la totalité de tes données locales ? Cette action est sans retour.":"Erase all your local data? There is no way back.",
+  "Dernière vérification":"Last check",
+
+  /* stats */
+  "Pages lues":"Pages read", "Tomes lus":"Volumes read",
+  "Sagas terminées":"Series finished", "Longueur moyenne":"Average length",
+  "Par mois":"By month", "Genres":"Genres", "Éditeurs":"Publishers",
+  "Distribution de tes notes":"Your rating distribution",
+  "Plus longue série de jours":"Longest streak",
+  "Rien à compter pour l’instant":"Nothing to count yet",
+
+  /* recherche */
+  "Aucun résultat":"No results",
+  "Essaie avec l’auteur, ou avec l’ISBN.":"Try the author, or the ISBN.",
+  "Recherche impossible":"Search failed",
+  "Google Books limite les requêtes anonymes. Ajoute une clé dans les Réglages si cela revient souvent.":"Google Books throttles anonymous requests. Add a key in Settings if this happens often.",
+  "Déjà dans ta bibliothèque":"Already in your library",
+  "Aperçu":"Preview", "Résumé":"Summary", "Éditeur":"Publisher",
+  "Langue":"Language", "Paru le":"Published on", "Parution prévue le":"Due on",
+  "Pages inconnues":"Page count unknown",
+
+  /* reglages */
+  "Affichage":"Display", "Thème":"Theme", "Sombre":"Dark", "Clair":"Light",
+  "Langue de l’application":"Application language",
+  "Compter les hors-séries":"Count companion volumes",
+  "Nouvelles, préquelles et compagnons entrent alors dans la progression des sagas.":"Novellas, prequels and companions then count towards series progress.",
+  "Fenêtre de calcul du rythme":"Pace window",
+  "Données":"Data", "Sauvegarde":"Backup", "Cloud":"Cloud",
+  "Exporter en JSON":"Export as JSON", "Importer un JSON":"Import a JSON",
+  "Exporter les lectures en CSV":"Export readings as CSV",
+  "Une sauvegarde complète : sagas, tomes, lectures, notes, rythme. Garde-la, c’est ton seul filet.":"A complete backup: series, volumes, readings, ratings, pace. Keep it — it is your only safety net.",
+  "L’import fusionne sans rien écraser : seules les entrées absentes sont ajoutées.":"Importing merges without overwriting: only missing entries are added.",
+  "Relier un compte Google":"Connect a Google account",
+  "Délier":"Disconnect", "Sauvegarder maintenant":"Back up now",
+  "Récupérer depuis Drive":"Restore from Drive",
+  "Dépôt automatique":"Automatic backup",
+  "Deux minutes après une modification, au plus une fois par demi-heure.":"Two minutes after a change, at most once every half hour.",
+  "Identifiant client Google":"Google client ID",
+  "Clé Google Books":"Google Books key",
+  "Facultative. Sans elle, Google limite plus sévèrement les requêtes.":"Optional. Without it, Google throttles requests more aggressively.",
+  "Compte relié":"Connected account", "Aucun compte relié":"No account connected",
+  "Stockage":"Storage", "du quota utilisé":"of quota used",
+  "Tout effacer":"Erase everything",
+  "Efface la totalité de tes données locales. Sans retour.":"Erases all your local data. No way back.",
+  "Journal des versions":"Version history",
+  "Dernier export":"Last export", "jamais":"never",
+  "Purger et recommencer":"Wipe and start over",
+
+  /* messages */
+  "Ajouté":"Added", "Enregistré":"Saved", "Copié":"Copied",
+  "Sauvegarde déposée":"Backup uploaded",
+  "Sauvegarde récupérée":"Backup restored",
+  "Rien à sauvegarder":"Nothing to back up",
+  "Import terminé":"Import complete",
+  "Fichier illisible":"Unreadable file",
+  "Stockage saturé : cette modification n’est pas enregistrée":"Storage full: this change was not saved",
+  "Ce navigateur refuse d’ouvrir la base locale. C’est le cas en navigation privée sur certains navigateurs.":"This browser refuses to open the local database. That happens in private browsing on some browsers."
+};
+
+/* Regles pour les phrases qui portent un nombre ou un nom : le dictionnaire
+   ne peut pas les lister toutes, une expression reguliere suffit.        */
+const REGLES = [
+  [/^(\d+) tomes?$/,            (m, n) => n + (n === "1" ? " volume" : " volumes")],
+  [/^(\d+) sagas?$/,            (m, n) => n + (n === "1" ? " series" : " series")],
+  [/^(\d+) lectures?$/,         (m, n) => n + (n === "1" ? " reading" : " readings")],
+  [/^(\d+) relectures?$/,       (m, n) => n + (n === "1" ? " re-read" : " re-reads")],
+  [/^(\d+) pages?$/,            (m, n) => n + (n === "1" ? " page" : " pages")],
+  [/^(\d+) jours?$/,            (m, n) => n + (n === "1" ? " day" : " days")],
+  [/^(\d+) autres?$/,           (m, n) => "+" + n],
+  [/^Tome (\d+)$/,              (m, n) => "Volume " + n],
+  [/^p\. (\d+) \/ (\d+)$/,      (m, a, b) => "p. " + a + " / " + b],
+  [/^~(\d+) j au rythme actuel$/, (m, n) => "~" + n + (n === "1" ? " day" : " days") + " at your current pace"],
+  [/^(\d+) p\/j$/,              (m, n) => n + " p/d"],
+  [/^(\d+) tomes? non mesurés?$/, (m, n) => n + (n === "1" ? " volume" : " volumes") + " not measured"],
+  [/^(\d+)(?:er|e|ᵉ) lecture$/, (m, n) => n + (n === "1" ? "st" : n === "2" ? "nd" : n === "3" ? "rd" : "th") + " reading"],
+  [/^Marge-page v(.+)$/,        (m, v) => "Marge-page v" + v],
+  [/^(\d+) résultats?$/,        (m, n) => n + (n === "1" ? " result" : " results")],
+  [/^(\d+) lus?$/,              (m, n) => n + " read"],
+  [/^(\d+) \/ (\d+) tomes$/,    (m, a, b) => a + " / " + b + " volumes"],
+  [/^([\d\u202f]+) \/ ([\d\u202f]+) pages$/, (m, a, b) => a + " / " + b + " pages"],
+  [/^([\d\u202f]+) pages$/,     (m, n) => n + " pages"],
+  [/^(\d+) j$/,                 (m, n) => n + " d"],
+  [/^Éditeur · (.+)$/,          (m, x) => "Publisher · " + x],
+  [/^Compte relié · (.+)$/,     (m, x) => "Connected account · " + x],
+  [/^Dernier export · (.+)$/,   (m, x) => "Last export · " + x],
+  [/^Dernière vérification · (.+)$/, (m, x) => "Last check · " + x],
+  [/^Moyenne de tes tomes notés · (.+) \((\d+) tomes\)$/,
+                                (m, n, c) => "Average of your rated volumes · " + n + " (" + c + " volumes)"],
+  [/^Tome (\d+) · (.+)$/,       (m, n, t) => "Volume " + n + " · " + t],
+  [/^(\d+) % du quota utilisé$/, (m, n) => n + " % of quota used"],
+  [/^Marge-page est passée en v(.+)$/, (m, v) => "Marge-page is now on v" + v],
+  [/^Import terminé · (\d+) sagas, (\d+) tomes, (\d+) lectures$/,
+                                (m, a, b, c) => "Import complete · " + a + " series, " + b + " volumes, " + c + " readings"],
+  [/^Sauvegarde récupérée · (\d+) sagas, (\d+) lectures$/,
+                                (m, a, b) => "Backup restored · " + a + " series, " + b + " readings"],
+  [/^Sauvegarde déposée · (.+)$/, (m, x) => "Backup uploaded · " + x],
+  [/^Drive : (.+)$/,            (m, x) => "Drive: " + x],
+  [/^Fichier illisible : (.+)$/, (m, x) => "Unreadable file: " + x],
+  [/^Marge-page v(.+) · métadonnées Google Books, couvertures Open Library$/,
+                                (m, v) => "Marge-page v" + v + " · metadata from Google Books, covers from Open Library"]
+];
+
+function traduireTexte(t){
+  if(DICO[t] !== undefined) return DICO[t];
+  for(const [re, f] of REGLES){
+    const m = re.exec(t);
+    if(m) return f.apply(null, m);
+  }
+  return null;
+}
+const ATTRS = ["title", "placeholder", "aria-label"];
+function traduire(racine){
+  if(!racine || LANG() === "fr") return;
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  let n;
+  while((n = w.nextNode())){
+    const brut = n.nodeValue, t = brut.trim();
+    if(!t) continue;
+    const tr = traduireTexte(t);
+    if(tr !== null) n.nodeValue = brut.replace(t, tr);
+  }
+  racine.querySelectorAll("[" + ATTRS.join("],[") + "]").forEach(el => {
+    ATTRS.forEach(a => {
+      const v = el.getAttribute(a);
+      if(!v) return;
+      const tr = traduireTexte(v.trim());
+      if(tr !== null) el.setAttribute(a, tr);
+    });
+  });
+}
+
+/* ---------- utilitaires ---------- */
+const $ = s => document.querySelector(s);
+const p2 = n => String(n).padStart(2, "0");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const strip = h => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").trim(); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth()+1) + "-" + p2(d.getDate()); };
+const jourISO = d => d.getFullYear() + "-" + p2(d.getMonth()+1) + "-" + p2(d.getDate());
+const uid = p => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const LANG = () => (DB.settings && DB.settings.langue) || "en";
+
+const MOIS_FR = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
+const MOIS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MOIS_LONG_FR = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const MOIS_LONG_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MOIS = () => LANG() === "fr" ? MOIS_FR : MOIS_EN;
+const MOIS_LONG = () => LANG() === "fr" ? MOIS_LONG_FR : MOIS_LONG_EN;
+
+/* Les dates sont formatees ici, une seule fois, et jamais traduites ensuite :
+   un mois n'est pas une phrase d'interface.                                */
+function fmtDate(iso, avecAnnee){
+  if(!iso) return "";
+  const p = String(iso).split("-");
+  if(p.length < 3) return p[0] || "";
+  const d = new Date(+p[0], +p[1]-1, +p[2]);
+  if(isNaN(d)) return String(iso);
+  const j = d.getDate() + " " + MOIS()[d.getMonth()];
+  return avecAnnee === false ? j : j + " " + d.getFullYear();
+}
+function fmtJour(iso){
+  const a = todayISO();
+  if(iso === a) return LANG() === "fr" ? "Aujourd’hui" : "Today";
+  const h = new Date(); h.setDate(h.getDate() - 1);
+  if(iso === jourISO(h)) return LANG() === "fr" ? "Hier" : "Yesterday";
+  return fmtDate(iso);
+}
+const nb = n => (n == null ? "—" : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"));
+function octets(o){
+  if(o > 1048576) return (o / 1048576).toFixed(1) + " Mo";
+  if(o > 1024) return Math.round(o / 1024) + " Ko";
+  return o + " o";
+}
+/* « 2ᵉ lecture » : chaque note porte le moment auquel elle se rapporte, pour
+   qu'on voie avant de cliquer qu'on ajoute plutot que de remplacer.        */
+function rangLecture(p){
+  p = Math.max(1, p || 1);
+  if(LANG() === "fr") return (p === 1 ? "1re" : p + "ᵉ") + " lecture";
+  const s = p === 1 ? "st" : p === 2 ? "nd" : p === 3 ? "rd" : "th";
+  return p + s + " reading";
+}
+
+/* ============================================================
+   STOCKAGE
+   Cinq magasins, un par entite. Une saga et ses lectures ne vivent pas
+   au meme endroit : avancer d'une page ecrit un seul enregistrement de
+   lecture et un de rythme, la saga n'est pas resérialisee.
+   ============================================================ */
+const DEFAULTS = {
+  version:SCHEMA, sagas:{}, lectures:{}, rythme:{}, notes:{},
+  settings:{
+    theme:"sombre", langue:"en", tri:"activite", filtre:"all",
+    hs:false, fenetre:60, pays:"FR", gbkey:"", gid:"",
+    gdAuto:true, gdFichier:"", gdDossier:"", gdMail:"", gdNom:"Marge-page"
+  },
+  meta:{ created:Date.now(), vue:null, modifie:0, cloud:0, cloudErr:null, exporte:0, verif:0 }
+};
+let DB = JSON.parse(JSON.stringify(DEFAULTS));
+let pret = false;
+let stockagePlein = false;
+
+const IDB = (() => {
+  const NOM = "margepage", V = 1;
+  let db = null;
+  const prom = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const stores = ["sagas", "lectures", "rythme", "notes", "kv"];
+  return {
+    ouvrir(){
+      return new Promise((res, rej) => {
+        if(!window.indexedDB) return rej(new Error("IndexedDB indisponible"));
+        const r = indexedDB.open(NOM, V);
+        r.onupgradeneeded = () => {
+          const d = r.result;
+          if(!d.objectStoreNames.contains("sagas"))    d.createObjectStore("sagas", { keyPath:"id" });
+          if(!d.objectStoreNames.contains("lectures")) d.createObjectStore("lectures");
+          if(!d.objectStoreNames.contains("rythme"))   d.createObjectStore("rythme", { keyPath:"d" });
+          if(!d.objectStoreNames.contains("notes"))    d.createObjectStore("notes", { keyPath:"k" });
+          if(!d.objectStoreNames.contains("kv"))       d.createObjectStore("kv");
+        };
+        r.onsuccess = () => { db = r.result; res(db); };
+        r.onerror = () => rej(r.error || new Error("ouverture refusée"));
+        r.onblocked = () => rej(new Error("base verrouillée par un autre onglet"));
+      });
+    },
+    async tout(){
+      const t = db.transaction(stores, "readonly");
+      const [sagas, lk, lv, rythme, notes, kk, kvv] = await Promise.all([
+        prom(t.objectStore("sagas").getAll()),
+        prom(t.objectStore("lectures").getAllKeys()),
+        prom(t.objectStore("lectures").getAll()),
+        prom(t.objectStore("rythme").getAll()),
+        prom(t.objectStore("notes").getAll()),
+        prom(t.objectStore("kv").getAllKeys()),
+        prom(t.objectStore("kv").getAll())
+      ]);
+      const lectures = {}; lk.forEach((k, i) => { lectures[k] = lv[i]; });
+      const kv = {};       kk.forEach((k, i) => { kv[k] = kvv[i]; });
+      return { sagas, lectures, rythme, notes, kv };
+    },
+    ecrire(lots){
+      return new Promise((res, rej) => {
+        const t = db.transaction(stores, "readwrite");
+        t.oncomplete = () => res();
+        t.onerror = () => rej(t.error);
+        t.onabort  = () => rej(t.error || new Error("écriture annulée"));
+        const S = t.objectStore("sagas"), L = t.objectStore("lectures"),
+              R = t.objectStore("rythme"), N = t.objectStore("notes"), K = t.objectStore("kv");
+        (lots.sagas || []).forEach(x => S.put(x));
+        (lots.suppr || []).forEach(id => S.delete(String(id)));
+        (lots.notes || []).forEach(x => N.put(x));
+        (lots.supprNotes || []).forEach(k => N.delete(String(k)));
+        (lots.rythme || []).forEach(x => R.put(x));
+        Object.keys(lots.lectures || {}).forEach(k => {
+          const v = lots.lectures[k];
+          if(v && v.length) L.put(v, k); else L.delete(k);
+        });
+        Object.keys(lots.kv || {}).forEach(k => K.put(lots.kv[k], k));
+      });
+    },
+    vider(){
+      return new Promise((res, rej) => {
+        const t = db.transaction(stores, "readwrite");
+        t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+        stores.forEach(x => t.objectStore(x).clear());
+      });
+    }
+  };
+})();
+
+/* ---------- file d'ecriture ----------
+   Rien n'est ecrit dans la foulee d'un clic : on marque ce qui a change
+   et on ecoule 150 ms plus tard. Une saisie de page qui varie a chaque
+   frappe ne produit donc qu'une transaction.                            */
+const sale = { sagas:new Set(), suppr:new Set(), lect:new Set(), rythme:new Set(),
+               notes:new Set(), supprNotes:new Set(), kv:false };
+let _fl, _cloud, _cloudQuand = 0;
+
+/* interne = true pour les ecritures que Marge-page se declenche a elle-meme,
+   comme l'horodatage d'un depot : elles ne comptent pas comme une
+   modification de tes donnees, sinon chaque depot en appellerait un autre. */
+function planifier(interne){
+  clearTimeout(_fl); _fl = setTimeout(ecouler, 150);
+  if(interne) return;
+  if(DB.meta) DB.meta.modifie = Date.now();
+  clearTimeout(_cloud);
+  _cloudQuand = Date.now() + 120000;
+  _cloud = setTimeout(gdAuto, 120000);
+}
+async function ecouler(){
+  if(!pret) return;
+  if(!sale.sagas.size && !sale.suppr.size && !sale.lect.size && !sale.rythme.size &&
+     !sale.notes.size && !sale.supprNotes.size && !sale.kv) return;
+  const lots = { sagas:[], suppr:[...sale.suppr], lectures:{}, rythme:[],
+                 notes:[], supprNotes:[...sale.supprNotes], kv:{} };
+  sale.sagas.forEach(id => { const x = DB.sagas[id]; if(x) lots.sagas.push(x); });
+  sale.notes.forEach(k => { const x = DB.notes[k]; if(x) lots.notes.push(x); });
+  sale.rythme.forEach(d => { const x = DB.rythme[d]; if(x) lots.rythme.push(x); });
+  sale.lect.forEach(k => { lots.lectures[k] = DB.lectures[k] || null; });
+  if(sale.kv) lots.kv = { settings:DB.settings, meta:DB.meta, version:SCHEMA };
+  sale.sagas.clear(); sale.suppr.clear(); sale.lect.clear(); sale.rythme.clear();
+  sale.notes.clear(); sale.supprNotes.clear(); sale.kv = false;
+  try{ await IDB.ecrire(lots); stockagePlein = false; }
+  catch(e){
+    const plein = /quota/i.test(String((e && e.name) || "")) || /quota/i.test(String((e && e.message) || ""));
+    stockagePlein = plein;
+    toast(plein ? "Stockage saturé : cette modification n’est pas enregistrée"
+                : "Enregistrement impossible : " + ((e && e.message) || e));
+    if(state.tab === "reglages" && !state.fiche) render();
+  }
+}
+function sauver(interne){ sale.kv = true; planifier(interne); }
+function sauverSaga(sg){ if(sg) sale.sagas.add(String(sg.id)); sale.kv = true; planifier(); }
+function sauverNote(x){ if(x) sale.notes.add(String(x.k)); sale.kv = true; planifier(); }
+function salirLect(k){ sale.lect.add(String(k)); planifier(); }
+function salirRythme(d){ sale.rythme.add(String(d)); planifier(); }
+function toutSalir(){
+  Object.keys(DB.sagas).forEach(id => sale.sagas.add(id));
+  Object.keys(DB.notes).forEach(k => sale.notes.add(k));
+  Object.keys(DB.lectures).forEach(k => sale.lect.add(k));
+  Object.keys(DB.rythme).forEach(d => sale.rythme.add(d));
+  sale.kv = true; planifier();
+}
+function assembler(k){
+  const d = JSON.parse(JSON.stringify(DEFAULTS));
+  (k.sagas || []).forEach(sg => { if(!sg.passage) sg.passage = 1; d.sagas[sg.id] = sg; });
+  (k.notes || []).forEach(x => { if(Array.isArray(x.e) && x.e.length) d.notes[x.k] = x; });
+  (k.rythme || []).forEach(x => { if(x && x.d) d.rythme[x.d] = x; });
+  Object.keys(k.lectures || {}).forEach(key => {
+    const v = k.lectures[key];
+    if(Array.isArray(v) && v.length) d.lectures[key] = v;
+  });
+  d.settings = { ...DEFAULTS.settings, ...(k.kv.settings || {}) };
+  d.meta     = { ...DEFAULTS.meta,     ...(k.kv.meta     || {}) };
+  return d;
+}
+
+/* ============================================================
+   MODELE
+   Une saga contient ses tomes, comme une serie contient ses episodes.
+   Un livre isole est une saga d'un seul tome : rien n'est traite a part.
+   ============================================================ */
+function normVol(v){
+  const i = v.volumeInfo || {};
+  const ids = i.industryIdentifiers || [];
+  const isbn13 = (ids.find(x => x.type === "ISBN_13") || {}).identifier || "";
+  const isbn10 = (ids.find(x => x.type === "ISBN_10") || {}).identifier || "";
+  const img = i.imageLinks || {};
+  return {
+    i: "gb_" + v.id,
+    t: i.title || "Sans titre",
+    stitre: i.subtitle || "",
+    auteurs: i.authors || [],
+    pages: i.pageCount || null,
+    d: i.publishedDate || null,
+    editeur: i.publisher || "",
+    langue: i.language || "",
+    isbn13, isbn10,
+    genres: i.categories || [],
+    resume: strip(i.description || ""),
+    gcouv: nettoyerCouv(img.thumbnail || img.smallThumbnail || "")
+  };
+}
+/* La vignette de Google arrive en 128 px, avec une corne de page dessinee
+   par-dessus. On enleve la corne et on demande le zoom superieur ; si le
+   serveur refuse, la cascade de couvertures prendra le relais.           */
+function nettoyerCouv(u){
+  if(!u) return "";
+  return u.replace(/^http:/, "https:").replace(/&edge=curl/g, "").replace(/([?&])zoom=\d/, "$1zoom=2");
+}
+/* Cascade de couvertures : Open Library sert du 500 px et plus par ISBN,
+   Google ne sert que sa vignette. On tente donc Open Library d'abord, et
+   default=false pour obtenir un 404 franc plutot qu'une image grise.     */
+function couvertures(tm){
+  const l = [];
+  if(tm.couv) l.push(tm.couv);
+  if(tm.isbn13) l.push(API_COUV + tm.isbn13 + "-L.jpg?default=false");
+  if(tm.isbn10) l.push(API_COUV + tm.isbn10 + "-L.jpg?default=false");
+  if(tm.gcouv){ l.push(tm.gcouv); l.push(tm.gcouv.replace(/([?&])zoom=\d/, "$1zoom=1")); }
+  return l;
+}
+function imgCouv(tm, cls){
+  const l = couvertures(tm);
+  const ini = esc(l[0] || "");
+  const reste = esc(JSON.stringify(l.slice(1)));
+  const lettre = esc((tm.t || "?").trim().charAt(0).toUpperCase());
+  if(!l.length) return '<div class="ph">' + lettre + '</div>';
+  return '<img class="' + (cls || "") + '" src="' + ini + '" data-suite="' + reste +
+         '" data-l="' + lettre + '" alt="" loading="lazy" onerror="couvSuivante(this)">';
+}
+/* Appelee par l'attribut onerror : on descend d'un cran dans la cascade,
+   et au bout on remplace l'image par l'initiale du titre.                */
+function couvSuivante(img){
+  let l = [];
+  try{ l = JSON.parse(img.dataset.suite || "[]"); }catch(e){}
+  if(l.length){
+    img.src = l[0];
+    img.dataset.suite = JSON.stringify(l.slice(1));
+    return;
+  }
+  const d = document.createElement("div");
+  d.className = "ph";
+  d.textContent = img.dataset.l || "?";
+  if(img.parentNode) img.parentNode.replaceChild(d, img);
+}
+
+const STATUTS = ["a_lire", "en_cours", "lu", "abandonne"];
+const NOM_STATUT = { a_lire:"À lire", en_cours:"En cours", lu:"Lu", abandonne:"Abandonné" };
+
+function nouvelleSaga(vol, statut){
+  const sg = {
+    id: uid("sg"),
+    titre: vol.t,
+    auteurs: vol.auteurs.slice(),
+    type: "unique",
+    genres: vol.genres.slice(),
+    resume: vol.resume,
+    statut: statut || "a_lire",
+    favori:false, archive:false, passage:1,
+    tomes: [ nouveauTome(vol, 1) ],
+    ajoutee: Date.now(), activite: Date.now(), verif: 0
+  };
+  DB.sagas[sg.id] = sg;
+  sauverSaga(sg);
+  return sg;
+}
+function nouveauTome(vol, n){
+  return {
+    i: vol.i, n: n, t: vol.t, stitre: vol.stitre,
+    pages: vol.pages || null, pagesManuel: false,
+    d: vol.d || null, editeur: vol.editeur, langue: vol.langue,
+    isbn13: vol.isbn13, isbn10: vol.isbn10,
+    gcouv: vol.gcouv, couv: "", resume: vol.resume,
+    hs: 0, attendu: 0
+  };
+}
+function ajouterTome(sg, vol){
+  if(sg.tomes.some(t => t.i === vol.i)) return null;
+  const n = sg.tomes.reduce((m, t) => Math.max(m, t.n || 0), 0) + 1;
+  const tm = nouveauTome(vol, n);
+  sg.tomes.push(tm);
+  sg.type = "saga";
+  sg.activite = Date.now();
+  sauverSaga(sg);
+  return tm;
+}
+const sagaDe = tomeId => Object.values(DB.sagas).find(sg => sg.tomes.some(t => t.i === tomeId)) || null;
+const tomeDe  = tomeId => { const sg = sagaDe(tomeId); return sg ? sg.tomes.find(t => t.i === tomeId) : null; };
+const tomesOf = sg => (sg.tomes || []).filter(t => DB.settings.hs || !t.hs).sort((a, b) => (a.n || 0) - (b.n || 0));
+const paru = tm => !tm.attendu && (!tm.d || String(tm.d).slice(0, 10) <= todayISO());
+
+/* Un tome garde la liste datee de toutes ses lectures. Une saga a une
+   « lecture courante » : au 2e passage, il faut deux lectures terminees
+   pour qu'un tome compte comme lu dans ce passage.                       */
+const lects   = tm => { const v = DB.lectures[tm.i]; return Array.isArray(v) ? v : []; };
+const finies  = tm => lects(tm).filter(l => l.etat === "finie");
+const enCours = tm => lects(tm).find(l => l.etat === "en_cours") || null;
+const passage = sg => sg.passage || 1;
+const lu      = (tm, sg) => finies(tm).length >= passage(sg);
+const dejaLu  = tm => finies(tm).length > 0;
+
+function poserLectures(tm, liste){
+  if(liste && liste.length) DB.lectures[tm.i] = liste;
+  else delete DB.lectures[tm.i];
+  salirLect(tm.i);
+}
+function commencer(tm, sg){
+  const l = lects(tm).slice();
+  if(l.some(x => x.etat === "en_cours")) return;
+  l.push({ debut: todayISO(), fin:null, page:0, etat:"en_cours" });
+  poserLectures(tm, l);
+  if(sg){ sg.statut = "en_cours"; sg.activite = Date.now(); sauverSaga(sg); }
+}
+/* Poser une page : c'est le geste du soir, et le seul qui doit rester
+   instantane. Il n'ecrit que la lecture et la ligne de rythme du jour. */
+function poserPage(tm, page){
+  const l = lects(tm).slice();
+  let c = l.find(x => x.etat === "en_cours");
+  if(!c){ c = { debut: todayISO(), fin:null, page:0, etat:"en_cours" }; l.push(c); }
+  const total = tm.pages || 0;
+  const avant = c.page || 0;
+  page = clamp(Math.round(page) || 0, 0, total ? Math.max(total, page) : page);
+  c.page = page;
+  const delta = page - avant;
+  poserLectures(tm, l);
+  if(delta > 0) noterRythme(todayISO(), tm.i, delta);
+  const sg = sagaDe(tm.i);
+  if(sg){ sg.activite = Date.now(); if(sg.statut === "a_lire") sg.statut = "en_cours"; sauverSaga(sg); }
+  if(total && page >= total) terminer(tm, sg);
+}
+function terminer(tm, sg){
+  const l = lects(tm).slice();
+  let c = l.find(x => x.etat === "en_cours");
+  if(!c){ c = { debut: todayISO(), fin:null, page:0, etat:"en_cours" }; l.push(c); }
+  const avant = c.page || 0;
+  if(tm.pages && tm.pages > avant) noterRythme(todayISO(), tm.i, tm.pages - avant);
+  c.page = tm.pages || avant;
+  c.fin = todayISO();
+  c.etat = "finie";
+  poserLectures(tm, l);
+  if(sg){
+    sg.activite = Date.now();
+    const reste = tomesOf(sg).filter(t => paru(t) && !lu(t, sg));
+    sg.statut = reste.length ? "en_cours" : "lu";
+    sauverSaga(sg);
+  }
+}
+/* Une lecture abandonnee reste dans l'historique avec sa page d'arret :
+   c'est une information, pas un echec a effacer.                        */
+function abandonner(tm, sg){
+  const l = lects(tm).slice();
+  const c = l.find(x => x.etat === "en_cours");
+  if(!c) return;
+  c.etat = "abandonnee"; c.fin = todayISO();
+  poserLectures(tm, l);
+  if(sg){ sg.activite = Date.now(); sauverSaga(sg); }
+}
+function retirerLecture(tm, idx){
+  const l = lects(tm).slice();
+  if(idx < 0 || idx >= l.length) return null;
+  const ote = l.splice(idx, 1)[0];
+  poserLectures(tm, l);
+  return ote;
+}
+
+/* ---------- rythme ---------- */
+function noterRythme(d, tomeId, pages){
+  if(!pages) return;
+  const r = DB.rythme[d] || { d, p:0, t:{} };
+  r.p = Math.max(0, (r.p || 0) + pages);
+  r.t[tomeId] = Math.max(0, (r.t[tomeId] || 0) + pages);
+  DB.rythme[d] = r;
+  salirRythme(d);
+}
+function serieRythme(n){
+  const l = [];
+  const d = new Date();
+  for(let i = n - 1; i >= 0; i--){
+    const x = new Date(d); x.setDate(d.getDate() - i);
+    const k = jourISO(x);
+    l.push({ d:k, p: (DB.rythme[k] && DB.rythme[k].p) || 0 });
+  }
+  return l;
+}
+/* Deux vitesses, et les deux sont affichees. La calendaire compte les jours
+   sans lecture : c'est la seule qui donne une estimation juste. Celle des
+   jours de lecture flatte, mais dit autre chose d'utile.                  */
+function vitesse(){
+  const n = DB.settings.fenetre || 60;
+  const s = serieRythme(n);
+  const total = s.reduce((a, b) => a + b.p, 0);
+  const actifs = s.filter(x => x.p > 0).length;
+  return {
+    total, jours:n, actifs,
+    cal: total / n,
+    actif: actifs ? total / actifs : 0,
+    sur: actifs >= 5 && total >= 100
+  };
+}
+function estimerJours(pagesRestantes){
+  const v = vitesse();
+  if(!v.sur || v.cal <= 0) return null;
+  return Math.max(1, Math.ceil(pagesRestantes / v.cal));
+}
+
+/* ---------- avancement ---------- */
+function avancementTome(tm, sg){
+  const c = enCours(tm);
+  const page = c ? (c.page || 0) : (lu(tm, sg) ? (tm.pages || 0) : 0);
+  const total = tm.pages || 0;
+  return { page, total, pct: total ? clamp(Math.round(page / total * 100), 0, 100) : 0, mesure: !!total };
+}
+function avancementSaga(sg){
+  const t = tomesOf(sg);
+  const parus = t.filter(paru);
+  const lus = parus.filter(x => lu(x, sg));
+  let pagesLues = 0, pagesTotal = 0, nonMesures = 0;
+  parus.forEach(x => {
+    if(!x.pages){ nonMesures++; return; }
+    pagesTotal += x.pages;
+    if(lu(x, sg)) pagesLues += x.pages;
+    else { const c = enCours(x); if(c) pagesLues += clamp(c.page || 0, 0, x.pages); }
+  });
+  return {
+    tomes:t.length, parus:parus.length, lus:lus.length,
+    pagesLues, pagesTotal, nonMesures,
+    pct: pagesTotal ? clamp(Math.round(pagesLues / pagesTotal * 100), 0, 100) : 0
+  };
+}
+/* Le prochain tome a lire : le premier paru qui n'est pas lu dans le
+   passage courant. C'est lui que la liste met en avant.                 */
+function prochainTome(sg){
+  return tomesOf(sg).find(t => paru(t) && !lu(t, sg)) || null;
+}
+function tomesEnCours(){
+  const l = [];
+  Object.values(DB.sagas).forEach(sg => {
+    if(sg.archive) return;
+    tomesOf(sg).forEach(tm => { if(enCours(tm)) l.push({ sg, tm }); });
+  });
+  return l.sort((a, b) => (b.sg.activite || 0) - (a.sg.activite || 0));
+}
+
+/* ---------- notes ---------- */
+const cleSaga = id => "sg:" + id;
+const cleTome = id => "tm:" + id;
+function entrees(k){ const r = DB.notes[k]; return (r && r.e) || []; }
+function derniereNote(k){ const e = entrees(k); return e.length ? e[e.length - 1] : null; }
+function noteDe(k){ const d = derniereNote(k); return d ? d.n : 0; }
+/* p identifie le moment : le rang de lecture. Deux notes du meme moment se
+   remplacent, un moment nouveau ajoute une entree a l'historique.        */
+function ecrireNote(k, n, t, p, forcerNeuve){
+  n = clamp(Number(n) || 0, 0, 5);
+  t = String(t || "").trim();
+  if(!n && !t){ retirerNote(k); return; }
+  const r = DB.notes[k] || { k, e:[] };
+  const d = forcerNeuve ? null : r.e.filter(x => x.p === p).pop();
+  if(d){ d.n = n; d.t = t; d.q = new Date().toISOString(); }
+  else r.e.push({ q:new Date().toISOString(), n, t, p });
+  r.e.sort((a, b) => (a.p - b.p) || String(a.q).localeCompare(String(b.q)));
+  DB.notes[k] = r;
+  sauverNote(r);
+}
+function retirerNote(k){
+  delete DB.notes[k];
+  sale.notes.delete(String(k));
+  sale.supprNotes.add(String(k));
+  sauver();
+}
+/* Moyenne de tes propres notes de tomes. Affichee comme telle, jamais
+   presentee comme la note de la saga : un tout peut valoir mieux que la
+   somme de ses parties, et masquer l'ecart serait mentir.               */
+function moyenneTomes(sg){
+  const l = tomesOf(sg).map(t => noteDe(cleTome(t.i))).filter(x => x > 0);
+  if(!l.length) return null;
+  return { n: l.reduce((a, b) => a + b, 0) / l.length, nb: l.length };
+}
+const fmtNote = n => (Math.round(n * 10) / 10).toString().replace(".", LANG() === "fr" ? "," : ".");
+
+/* ============================================================
+   RESEAU — Google Books
+   Une file d'attente avec un intervalle minimal : sans cle, Google
+   etrangle vite les requetes anonymes, et une recherche qui part a
+   chaque frappe suffit a s'y faire couper.
+   ============================================================ */
+const net = (() => {
+  const q = []; let busy = false, last = 0; const GAP = 340;
+  async function pump(){
+    if(busy || !q.length) return;
+    busy = true;
+    const job = q.shift();
+    const w = GAP - (Date.now() - last);
+    if(w > 0) await sleep(w);
+    last = Date.now();
+    try{
+      const r = await fetch(job.url, { headers:{ Accept:"application/json" } });
+      if(r.status === 429 || r.status === 403){
+        if(!job.rejoue){ job.rejoue = 1; q.unshift(job); busy = false; await sleep(1800); return pump(); }
+        job.rej(new Error("quota"));
+      }
+      else if(r.status === 404) job.res(null);
+      else if(!r.ok) job.rej(new Error("HTTP " + r.status));
+      else job.res(await r.json());
+    }catch(e){ job.rej(e); }
+    busy = false; last = Date.now();
+    pump();
+  }
+  return {
+    get(url){ return new Promise((res, rej) => { q.push({ url, res, rej }); pump(); }); },
+    vider(){ q.length = 0; }
+  };
+})();
+
+const cleGB = () => (DB.settings.gbkey || CLE_GBOOKS || "").trim();
+function urlGB(chemin, params){
+  const p = new URLSearchParams(params || {});
+  if(cleGB()) p.set("key", cleGB());
+  if(DB.settings.pays) p.set("country", DB.settings.pays);
+  return API_GB + chemin + "?" + p.toString();
+}
+/* Google renvoie une edition par impression : le meme titre revient dix
+   fois. On regroupe sur titre+auteur en gardant l'edition la mieux
+   renseignee — celle qui a un nombre de pages et une couverture.       */
+function dedoublonner(l){
+  const par = new Map();
+  const score = v => (v.pages ? 4 : 0) + (v.gcouv ? 2 : 0) + (v.isbn13 ? 1 : 0) + (v.resume ? 1 : 0);
+  l.forEach(v => {
+    const k = (v.t + "|" + (v.auteurs[0] || "")).toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9|]/g, "");
+    const cur = par.get(k);
+    if(!cur || score(v) > score(cur)) par.set(k, v);
+  });
+  return [...par.values()];
+}
+async function chercher(q){
+  const d = await net.get(urlGB("/volumes", {
+    q, maxResults:40, printType:"books", orderBy:"relevance",
+    langRestrict: LANG() === "fr" ? "fr" : "en"
+  }));
+  if(!d || !d.items) return [];
+  return dedoublonner(d.items.map(normVol));
+}
+async function chercherSaga(sg){
+  const q = 'intitle:"' + sg.titre.replace(/["]/g, "") + '"' +
+            (sg.auteurs[0] ? ' inauthor:"' + sg.auteurs[0].replace(/["]/g, "") + '"' : "");
+  const d = await net.get(urlGB("/volumes", { q, maxResults:40, printType:"books" }));
+  if(!d || !d.items) return [];
+  return dedoublonner(d.items.map(normVol));
+}
+
+/* ============================================================
+   ETAT ET RENDU
+   ============================================================ */
+const state = {
+  tab:"biblio", fiche:null, tomeOuvert:null, cherche:false, q:"", res:null,
+  charge:false, apercu:null, note:null, editTome:null, rattache:null,
+  max:60, maxJ:60, neuf:false, animer:false, verif:null, cible:null
+};
+let corbeille = null;   /* ce qu'on vient de supprimer, garde le temps d'un remords */
+
+const TABS = [
+  { id:"biblio",  l:"Bibliothèque", i:"livres" },
+  { id:"journal", l:"Journal",      i:"plume" },
+  { id:"agenda",  l:"Agenda",       i:"cal" },
+  { id:"stats",   l:"Stats",        i:"chart" },
+  { id:"reglages",l:"Réglages",     i:"cog" }
+];
+const ICONES = {
+  livres:'<path d="M4 5.5h5.2a2 2 0 0 1 2 2v11a2.3 2.3 0 0 0-2-1.3H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5.5h-5.2a2 2 0 0 0-2 2v11a2.3 2.3 0 0 1 2-1.3H20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  plume:'<path d="M4 20c6-1 9-4 12-9l3-6-6 3c-5 3-8 6-9 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 15h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  cal:'<rect x="3.2" y="5" width="17.6" height="15.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.6 9.6h16.8M8 3.4v3.2M16 3.4v3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  chart:'<path d="M4 20V9M10 20V5M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/>',
+  cog:'<circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.5M12 18.9v2.5M21.4 12h-2.5M5.1 12H2.6M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8M18.6 18.6l-1.8-1.8M7.2 7.2 5.4 5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  back:'<path d="M15 19 8 12l7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+  check:'<path d="m4 12.5 5.2 5.2L20 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  archive:'<rect x="3.2" y="4" width="17.6" height="4.6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.2 8.6V18.5A1.5 1.5 0 0 0 6.7 20h10.6a1.5 1.5 0 0 0 1.5-1.5V8.6M10 12.4h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/>',
+  poub:'<path d="M4.6 6.6h14.8M9.4 6.6V4.9a1.4 1.4 0 0 1 1.4-1.4h2.4a1.4 1.4 0 0 1 1.4 1.4v1.7M6.6 6.6l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h5.8a1.6 1.6 0 0 0 1.6-1.5l.9-12.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  cog2:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>'
+};
+const svg = (n, s) => '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + (ICONES[n] || "") + '</svg>';
+
+function toast(msg, action){
+  const t = $("#toast");
+  t.innerHTML = '<span>' + esc(msg) + '</span>' +
+    (action ? '<button class="toast-act" data-act="' + action + '">Annuler</button>' : "");
+  t.classList.toggle("agir", !!action);
+  traduire(t);
+  t.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.classList.remove("on", "agir"); corbeille = null; }, action ? 6500 : 2400);
+}
+function fermerToast(){ const t = $("#toast"); if(t) t.classList.remove("on", "agir"); clearTimeout(toast._t); }
+
+/* Le rendu reconstruit le DOM. Sans precaution, le conteneur passe par une
+   hauteur nulle pendant l'echange et le navigateur ramene la page en haut.
+   On fige donc la hauteur le temps du remplacement, puis on rend sa position
+   a la page et au panneau de la fiche, qui a son propre defilement.        */
+function render(){
+  const vueEl = $("#view");
+  const anc = document.querySelector(".sheet");
+  const posSheet = anc ? anc.scrollTop : 0;
+  const posPage = window.scrollY;
+  const hauteur = vueEl.offsetHeight;
+  if(hauteur) vueEl.style.minHeight = hauteur + "px";
+  try{ dessiner(); }
+  finally{ requestAnimationFrame(() => { vueEl.style.minHeight = ""; }); }
+  const neuf = document.querySelector(".sheet");
+  if(neuf && posSheet) neuf.scrollTop = posSheet;
+  if(window.scrollY !== posPage) window.scrollTo(0, posPage);
+}
+function dessiner(){
+  $("#tabs").innerHTML = TABS.map(t => {
+    const n = t.id === "reglages" && sauvegardeVieille() ? "!" : 0;
+    return '<button class="tab tab-wrap ' + (state.tab === t.id ? "on" : "") + '" data-act="tab" data-id="' + t.id + '">' +
+      '<span style="position:relative;display:flex">' + svg(t.i, 20) +
+      (n ? '<span class="badge">' + n + '</span>' : "") + '</span>' +
+      '<span>' + t.l + '</span></button>';
+  }).join("");
+  traduire($("#tabs"));
+
+  const chip = $("#ver-chip");
+  if(chip){ chip.textContent = "v" + VERSION; chip.classList.toggle("neuf", state.neuf); }
+
+  $("#modal").innerHTML = state.note ? vueNote()
+                        : state.apercu ? vueApercu()
+                        : state.rattache ? vueRattacher()
+                        : state.editTome ? vueEditTome() : "";
+  traduire($("#modal"));
+
+  const v = $("#view");
+  if(state.cherche)                  v.innerHTML = vueRecherche();
+  else if(state.tab === "biblio")    v.innerHTML = vueBiblio();
+  else if(state.tab === "journal")   v.innerHTML = vueJournal();
+  else if(state.tab === "agenda")    v.innerHTML = vueAgenda();
+  else if(state.tab === "stats")     v.innerHTML = vueStats();
+  else                               v.innerHTML = vueReglages();
+  traduire(v);
+
+  /* Une fiche dont la saga a disparu produit du vide : on remet alors l'etat
+     a plat, faute de quoi le defilement resterait bloque sans rien a l'ecran. */
+  if(state.fiche && !DB.sagas[state.fiche]) state.fiche = null;
+  $("#sheet").innerHTML = state.fiche ? vueFiche(DB.sagas[state.fiche]) : "";
+  traduire($("#sheet"));
+  if(state.fiche && state.animer){
+    const el = document.querySelector(".sheet");
+    if(el) el.classList.add("neuve");
+    state.animer = false;
+  }
+  const couvert = !!($("#sheet").firstChild || $("#modal").firstChild);
+  document.body.style.overflow = couvert ? "hidden" : "";
+}
+
+/* ---------- briques d'affichage ---------- */
+function barre(page, total, cls, man){
+  const pct = total ? clamp(Math.round(page / total * 100), 0, 100) : 0;
+  return '<div class="bar ' + (cls || "") + (man ? " man" : "") + '"><i style="width:' + pct + '%"></i></div>';
+}
+/* La tranche : un trait par tome, large a proportion de son epaisseur.
+   Une saga se lit comme une rangee de livres vue de dos.               */
+function tranche(sg){
+  const t = tomesOf(sg);
+  if(!t.length) return "";
+  const moy = t.reduce((a, x) => a + (x.pages || 300), 0) / t.length;
+  return '<div class="tranche">' + t.map(x => {
+    const ep = clamp((x.pages || moy) / moy, .45, 2.4);
+    let c = "f", style = "flex:" + ep.toFixed(2) + " 1 0";
+    if(!paru(x)) c = "f";
+    else if(lu(x, sg)) c = "w";
+    else{
+      const cur = enCours(x);
+      const ab = lects(x).some(l => l.etat === "abandonnee");
+      if(cur && x.pages){ c = "p"; style += ";--x:" + clamp(Math.round((cur.page || 0) / x.pages * 100), 0, 100) + "%"; }
+      else if(cur) c = "p";
+      else if(ab) c = "ab";
+      else if(dejaLu(x)) c = "r";
+      else c = "a";
+    }
+    return '<i class="' + c + '" style="' + style + '"></i>';
+  }).join("") + '</div>';
+}
+function etoiles(n, inter){
+  let h = '<span class="etoiles' + (inter ? " inter" : "") + '">';
+  for(let i = 1; i <= 5; i++){
+    const p = clamp((n - (i - 1)) * 100, 0, 100);
+    h += '<span class="et"><i style="width:' + p + '%"></i>' +
+      (inter ? '<button class="g" data-act="note-set" data-n="' + (i - .5) + '" aria-label="' + (i - .5) + '"></button>' +
+               '<button class="d" data-act="note-set" data-n="' + i + '" aria-label="' + i + '"></button>' : "") +
+      '</span>';
+  }
+  return h + '</span>';
+}
+
+/* ============================================================
+   ONGLET 1 — BIBLIOTHEQUE
+   ============================================================ */
+const FILTRES = [
+  { id:"all",      l:"Toutes" },
+  { id:"en_cours", l:"En cours" },
+  { id:"a_lire",   l:"À lire" },
+  { id:"lu",       l:"Lu" },
+  { id:"reprise",  l:"Reprises" },
+  { id:"fav",      l:"Favoris" },
+  { id:"abandonne",l:"Abandonnées" },
+  { id:"archived", l:"Archivées" }
+];
+const TRIS = [
+  { id:"activite", l:"Activité" }, { id:"titre", l:"Titre" },
+  { id:"auteur",   l:"Auteur" },   { id:"parution", l:"Parution" },
+  { id:"note",     l:"Note" },     { id:"pages", l:"Pages" }
+];
+/* Une saga « reprise » : un tome est paru et attend d'etre lu alors que les
+   precedents le sont deja. C'est la file d'attente reelle.               */
+function reprise(sg){
+  if(sg.archive || sg.statut === "abandonne") return false;
+  const t = tomesOf(sg).filter(paru);
+  return t.some(x => lu(x, sg)) && t.some(x => !lu(x, sg));
+}
+function listeSagas(){
+  const f = DB.settings.filtre || "all";
+  let l = Object.values(DB.sagas);
+  /* Les archives n'apparaissent que dans « Toutes », releguees en bas, et
+     dans leur propre filtre. « archived », « fav » et « reprise » ne sont
+     pas des statuts et ne doivent pas retomber dans le filtre par statut,
+     sinon la liste ressort vide.                                        */
+  if(f === "archived") l = l.filter(sg => sg.archive);
+  else{
+    if(f !== "all") l = l.filter(sg => !sg.archive);
+    if(f === "fav")          l = l.filter(sg => sg.favori);
+    else if(f === "reprise") l = l.filter(reprise);
+    else if(f !== "all")     l = l.filter(sg => sg.statut === f);
+  }
+  const t = DB.settings.tri || "activite";
+  const col = (a, b) => String(a || "").localeCompare(String(b || ""), "fr", { sensitivity:"base" });
+  l.sort((a, b) => {
+    if(t === "titre")    return col(a.titre, b.titre);
+    if(t === "auteur")   return col(a.auteurs[0], b.auteurs[0]) || col(a.titre, b.titre);
+    if(t === "parution") return String((b.tomes[0] || {}).d || "").localeCompare(String((a.tomes[0] || {}).d || ""));
+    if(t === "note")     return (noteDe(cleSaga(b.id)) || 0) - (noteDe(cleSaga(a.id)) || 0);
+    if(t === "pages")    return avancementSaga(b).pagesTotal - avancementSaga(a).pagesTotal;
+    return (b.activite || 0) - (a.activite || 0);
+  });
+  /* quel que soit le tri, les archives ferment la marche */
+  return l.filter(sg => !sg.archive).concat(l.filter(sg => sg.archive));
+}
+function carteSaga(sg){
+  const av = avancementSaga(sg);
+  const pr = prochainTome(sg);
+  const n = noteDe(cleSaga(sg.id));
+  const t0 = tomesOf(sg)[0] || sg.tomes[0] || {};
+  const cur = pr ? enCours(pr) : null;
+  /* Chaque segment est un noeud de texte distinct : la traduction opere sur
+     des chaines atomiques, jamais sur des phrases assemblees.            */
+  const sous = [];
+  if(sg.auteurs[0]) sous.push("<span>" + esc(sg.auteurs[0]) + "</span>");
+  sous.push("<span>" + (sg.tomes.length > 1 ? sg.tomes.length + " tomes" : "tome unique") + "</span>");
+  let ligne;
+  if(cur && pr.pages) ligne = '<span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">p. ' + cur.page + ' / ' + pr.pages + '</span>';
+  else if(pr)         ligne = '<span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">' + (pr.pages ? pr.pages + " pages" : "Pages inconnues") + '</span>';
+  else                ligne = '<span class="code vu">' + NOM_STATUT[sg.statut] + '</span>' + (n ? ' <span class="code etoile">' + fmtNote(n) + '</span>' : "");
+  return '<div class="card' + (sg.archive ? " arch" : "") + '" style="display:flex">' +
+    '<button class="row" data-act="ouvrir" data-id="' + sg.id + '" style="flex:1;min-width:0">' +
+      '<div class="poster">' + (sg.favori ? '<span class="fav"></span>' : "") + imgCouv(t0) + '</div>' +
+      '<div class="info">' +
+        '<div class="title">' + esc(sg.titre) + '</div>' +
+        '<div class="sub">' + sous.join(" · ") + '</div>' +
+        '<div style="margin-top:6px">' + ligne + '</div>' +
+        tranche(sg) +
+        '<div class="tranchemeta"><span>' + av.lus + ' / ' + av.parus + ' tomes</span>' +
+          '<span>' + (av.pagesTotal ? av.pct + " %" : "") + '</span></div>' +
+      '</div>' +
+    '</button>' +
+    '<div class="ops">' +
+      '<button class="op' + (sg.favori ? " fa" : "") + '" data-act="favori" data-id="' + sg.id + '" ' +
+        'title="' + (sg.favori ? "Retirer des favoris" : "Mettre en favori") + '" aria-label="Favori">' +
+        (sg.favori ? "★" : "☆") + '</button>' +
+      '<button class="op" data-act="archiver" data-id="' + sg.id + '" ' +
+        'title="' + (sg.archive ? "Sortir des archives" : "Archiver") + '" aria-label="Archiver">' + svg("archive", 17) + '</button>' +
+    '</div>' +
+  '</div>';
+}
+function vueBiblio(){
+  if(!Object.keys(DB.sagas).length){
+    return '<div class="vide"><b>Ta bibliothèque est vide</b>Cherche un titre avec la loupe, en haut à droite.</div>';
+  }
+  const l = listeSagas();
+  const vus = l.slice(0, state.max);
+  let h = '<div class="chips" style="margin-top:12px">' +
+    FILTRES.map(f => '<button class="chip' + ((DB.settings.filtre || "all") === f.id ? " on" : "") +
+      '" data-act="filtre" data-id="' + f.id + '">' + f.l + '</button>').join("") + '</div>';
+  h += '<div class="chips" style="margin-bottom:12px">' +
+    '<span class="chip" style="border:0;background:none;padding-left:0;color:var(--gris)">Tri</span>' +
+    TRIS.map(t => '<button class="chip' + ((DB.settings.tri || "activite") === t.id ? " on" : "") +
+      '" data-act="tri" data-id="' + t.id + '">' + t.l + '</button>').join("") + '</div>';
+  if(!l.length) return h + '<div class="vide">Aucune saga pour l’instant</div>';
+  h += '<div class="stack">' + vus.map(carteSaga).join("") + '</div>';
+  if(l.length > vus.length){
+    h += '<button class="btn full" data-act="plus" style="margin-top:12px">Afficher plus</button>' +
+         '<div class="note" style="text-align:center;margin-top:7px">' + vus.length + ' / ' + l.length + '</div>';
+  }
+  return h;
+}
+
+/* ============================================================
+   RECHERCHE ET AJOUT
+   ============================================================ */
+function vueRecherche(){
+  let h = '<div style="padding-top:12px"><div class="search">' +
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="color:var(--gris)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+    '<input id="q" value="' + esc(state.q) + '" placeholder="Titre, auteur, ISBN…" autocomplete="off" enterkeyhint="search">' +
+    '<button class="iconbtn" data-act="fermer-recherche" aria-label="Fermer" style="border:0;background:none;width:26px;height:26px">' + svg("x", 17) + '</button>' +
+    '</div></div>';
+  if(state.charge) return h + '<div class="vide">Chargement…</div>';
+  if(state.res === null) return h + '<div class="note" style="margin-top:16px">Les métadonnées viennent de Google Books, les couvertures d’Open Library.</div>';
+  if(state.res === "quota"){
+    return h + '<div class="vide"><b>Recherche impossible</b>Google Books limite les requêtes anonymes. Ajoute une clé dans les Réglages si cela revient souvent.</div>';
+  }
+  if(!state.res.length) return h + '<div class="vide"><b>Aucun résultat</b>Essaie avec l’auteur, ou avec l’ISBN.</div>';
+  h += '<div class="note" style="margin:14px 0 8px">' + state.res.length + ' résultats</div><div class="stack">';
+  h += state.res.map(v => {
+    const deja = Object.values(DB.sagas).some(sg => sg.tomes.some(t => t.i === v.i));
+    return '<div class="card"><button class="row" data-act="apercu" data-i="' + esc(v.i) + '">' +
+      '<div class="poster">' + imgCouv(v) + '</div>' +
+      '<div class="info">' +
+        '<div class="title">' + esc(v.t) + '</div>' +
+        '<div class="sub">' + esc(v.auteurs.join(", ") || "—") + '</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
+          (v.d ? '<span class="code">' + esc(String(v.d).slice(0, 4)) + '</span>' : "") +
+          (v.pages ? '<span class="code">' + v.pages + ' pages</span>' : '<span class="code" style="color:var(--gris)">Pages inconnues</span>') +
+          (deja ? '<span class="code vu">Déjà dans ta bibliothèque</span>' : "") +
+        '</div>' +
+      '</div></button></div>';
+  }).join("");
+  return h + '</div>';
+}
+function vueApercu(){
+  const v = state.apercu;
+  if(!v) return "";
+  const sagas = Object.values(DB.sagas).filter(sg => !sg.archive);
+  const cible = state.cible ? DB.sagas[state.cible] : null;
+  return '<div class="voile" data-act="fermer-modal"><div class="modal" data-stop="1">' +
+    '<div style="display:flex;gap:13px">' +
+      '<div class="poster lg">' + imgCouv(v) + '</div>' +
+      '<div style="min-width:0;flex:1">' +
+        '<h2>' + esc(v.t) + '</h2>' +
+        (v.stitre ? '<div class="note" style="margin-top:2px">' + esc(v.stitre) + '</div>' : "") +
+        '<div class="sub" style="margin-top:6px">' + esc(v.auteurs.join(", ") || "—") + '</div>' +
+        '<div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap">' +
+          (v.pages ? '<span class="code">' + v.pages + ' pages</span>' : '<span class="code">Pages inconnues</span>') +
+          (v.langue ? '<span class="code">' + esc(v.langue.toUpperCase()) + '</span>' : "") +
+        '</div>' +
+        (v.editeur ? '<div class="note" style="margin-top:8px">Éditeur · ' + esc(v.editeur) + '</div>' : "") +
+        (v.d ? '<div class="note">' + (String(v.d).slice(0,10) > todayISO() ? "Parution prévue le" : "Paru le") + ' ' + esc(fmtDate(v.d)) + '</div>' : "") +
+      '</div>' +
+    '</div>' +
+    (v.resume ? '<div class="eyebrow">Résumé</div><div class="note">' + esc(v.resume.slice(0, 700)) + (v.resume.length > 700 ? "…" : "") + '</div>' : "") +
+    (cible
+      ? '<button class="btn pri full" data-act="rattacher" data-id="' + cible.id + '" style="margin-top:16px">Ajouter à ' + esc(cible.titre) + '</button>' +
+        '<button class="btn full" data-act="creer-saga" style="margin-top:9px">Nouvelle saga</button>'
+      : '<div class="grid2" style="margin-top:16px">' +
+          '<button class="btn pri" data-act="creer-saga">Nouvelle saga</button>' +
+          '<button class="btn" data-act="ouvrir-rattacher"' + (sagas.length ? "" : " disabled") + '>Rattacher à une saga</button>' +
+        '</div>') +
+    '<button class="btn full" data-act="fermer-modal" style="margin-top:9px">Fermer</button>' +
+  '</div></div>';
+}
+function vueRattacher(){
+  const v = state.rattache;
+  if(!v) return "";
+  const l = Object.values(DB.sagas).filter(sg => !sg.archive)
+    .sort((a, b) => (b.activite || 0) - (a.activite || 0));
+  return '<div class="voile" data-act="fermer-modal"><div class="modal" data-stop="1">' +
+    '<h2>Rattacher à une saga</h2>' +
+    '<div class="note" style="margin-bottom:12px">' + esc(v.t) + '</div>' +
+    '<div class="stack">' + l.map(sg =>
+      '<button class="card row" data-act="rattacher" data-id="' + sg.id + '">' +
+        '<div class="poster" style="width:38px;height:56px;flex:0 0 38px">' + imgCouv(tomesOf(sg)[0] || sg.tomes[0] || {}) + '</div>' +
+        '<div class="info"><div class="title" style="font-size:14px">' + esc(sg.titre) + '</div>' +
+        '<div class="sub">' + (sg.tomes.length > 1 ? sg.tomes.length + " tomes" : "tome unique") + '</div></div>' +
+      '</button>').join("") + '</div>' +
+    '<button class="btn full" data-act="fermer-modal" style="margin-top:12px">Fermer</button>' +
+  '</div></div>';
+}
+
+/* ============================================================
+   FICHE D'UNE SAGA
+   ============================================================ */
+/* Le bandeau de notes : la note du moment courant en tete, les precedentes
+   repliees dessous avec un compteur. Chaque ligne porte son propre bouton,
+   de sorte qu'une lecture jamais notee reste notable apres coup.        */
+function blocNote(k, rangCourant){
+  const e = entrees(k);
+  const cour = e.filter(x => x.p === rangCourant).pop();
+  const ligne = (x, act) =>
+    '<div class="note-ligne' + (act ? " act" : "") + '">' +
+      '<div class="note-ouvre">' + etoiles(x.n) +
+        '<span class="note-val">' + fmtNote(x.n) + '</span>' +
+        '<span class="note-rang">' + rangLecture(x.p) + '</span>' +
+        '<span class="note-date">' + fmtDate(String(x.q).slice(0, 10)) + '</span>' +
+        '<button class="note-crayon" data-act="note-ouvrir" data-k="' + esc(k) + '" data-p="' + x.p + '">Modifier</button>' +
+      '</div>' +
+      (x.t ? '<div class="note-texte">' + esc(x.t) + '</div>' : "") +
+    '</div>';
+
+  let h = '<div class="note-bloc">';
+  if(!e.length){
+    h += '<div class="note-ligne act"><button class="note-ouvre" data-act="note-ouvrir" data-k="' + esc(k) + '" data-p="' + rangCourant + '">' +
+      etoiles(0) + '<span class="note-vide">Pas encore noté</span><span class="note-crayon">Noter</span></button></div>';
+    return h + '</div>';
+  }
+  /* Quand la lecture courante n'a pas encore de note, le bandeau propose de
+     l'ajouter plutot que « Modifier » : on voit avant de cliquer qu'on
+     n'ecrase rien.                                                       */
+  if(cour) h += ligne(cour, true);
+  else h += '<div class="note-ligne act"><button class="note-ouvre" data-act="note-ouvrir" data-k="' + esc(k) + '" data-p="' + rangCourant + '">' +
+      etoiles(0) + '<span class="note-vide">☆ Noter cette ' + rangLecture(rangCourant) + '</span></button></div>';
+  const anciennes = e.filter(x => x !== cour).reverse();
+  if(anciennes.length === 1) h += ligne(anciennes[0], false);
+  else if(anciennes.length > 1){
+    h += '<details class="note-pli"><summary>' + ligne(anciennes[0], false) +
+      '<span class="note-plus">' + (anciennes.length - 1) + ' autres</span></summary>' +
+      anciennes.slice(1).map(x => ligne(x, false)).join("") + '</details>';
+  }
+  return h + '</div>';
+}
+function ligneTome(sg, tm){
+  const cur = enCours(tm);
+  const estLu = lu(tm, sg);
+  const n = noteDe(cleTome(tm.i));
+  const nbL = lects(tm).length;
+  const meta = [];
+  meta.push("<span>" + (tm.pages ? tm.pages + " pages" : "Pages inconnues") + "</span>");
+  if(tm.d) meta.push("<span>" + fmtDate(tm.d) + "</span>");
+  if(nbL > 1) meta.push("<span>" + nbL + " lectures</span>");
+  let act = "";
+  if(cur){
+    act = '<div class="pg">' +
+      '<input type="number" inputmode="numeric" min="0" value="' + (cur.page || 0) + '" data-act="page" data-i="' + esc(tm.i) + '" aria-label="Page courante">' +
+      '<span class="tot">/ ' + (tm.pages || "?") + '</span>' +
+      '<span class="pgadd">' +
+        '<button data-act="page-plus" data-i="' + esc(tm.i) + '" data-n="10">+10</button>' +
+        '<button data-act="page-plus" data-i="' + esc(tm.i) + '" data-n="25">+25</button>' +
+        '<button data-act="terminer" data-i="' + esc(tm.i) + '">Terminer</button>' +
+      '</span></div>' +
+      (tm.pages ? barre(cur.page || 0, tm.pages, "", tm.pagesManuel) : "");
+  }else if(estLu){
+    act = '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+      '<button class="btn sm" data-act="relire" data-i="' + esc(tm.i) + '">Relire</button>' +
+      '<button class="btn sm" data-act="note-ouvrir" data-k="' + esc(cleTome(tm.i)) + '" data-p="' + Math.max(1, finies(tm).length) + '">☆ Noter</button>' +
+      '</div>';
+  }else{
+    act = '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+      '<button class="btn sm pri" data-act="commencer" data-i="' + esc(tm.i) + '">Commencer</button>' +
+      '<button class="btn sm" data-act="marquer-lu" data-i="' + esc(tm.i) + '">Marquer lu</button>' +
+      '</div>';
+  }
+  return '<div class="tome' + (estLu ? " lu" : "") + '">' +
+    '<span class="n">' + (tm.hs ? "HS" : tm.n) + '</span>' +
+    '<div style="flex:1;min-width:0">' +
+      '<div class="tt">' + esc(tm.t) + '</div>' +
+      '<div class="meta">' + meta.join(" · ") +
+        (n ? ' · <span style="color:var(--or)">★ ' + fmtNote(n) + '</span>' : "") + '</div>' +
+      act +
+    '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px">' +
+      '<button class="op" data-act="edit-tome" data-i="' + esc(tm.i) + '" title="Modifier" aria-label="Modifier">' + svg("cog", 15) + '</button>' +
+      (cur ? '<button class="op" data-act="abandonner" data-i="' + esc(tm.i) + '" title="Abandonner" aria-label="Abandonner">' + svg("x", 15) + '</button>' : "") +
+    '</div>' +
+  '</div>';
+}
+function vueFiche(sg){
+  if(!sg) return "";
+  const av = avancementSaga(sg);
+  const t0 = tomesOf(sg)[0] || sg.tomes[0] || {};
+  const moy = moyenneTomes(sg);
+  const pr = prochainTome(sg);
+  const rest = av.pagesTotal - av.pagesLues;
+  const est = rest > 0 ? estimerJours(rest) : null;
+  let h = '<div class="sheet"><div class="sheet-in">' +
+    '<div class="sheet-top"><div class="sheet-top-in">' +
+      '<button class="iconbtn" data-act="fermer-fiche" aria-label="Retour">' + svg("back", 18) + '</button>' +
+      '<span class="t">' + esc(sg.titre) + '</span>' +
+      '<button class="op' + (sg.favori ? " fa" : "") + '" data-act="favori" data-id="' + sg.id + '" aria-label="Favori">' + (sg.favori ? "★" : "☆") + '</button>' +
+    '</div></div>';
+
+  h += '<div style="display:flex;gap:14px">' +
+    '<div class="poster lg">' + imgCouv(t0) + '</div>' +
+    '<div style="min-width:0;flex:1">' +
+      '<h2 style="font-size:19px">' + esc(sg.titre) + '</h2>' +
+      '<div class="sub" style="margin-top:5px">' + esc(sg.auteurs.join(", ") || "—") + '</div>' +
+      '<div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap">' +
+        '<span class="etat ' + (sg.statut === "lu" ? "fini" : sg.statut === "en_cours" ? "en" : "") + '">' + NOM_STATUT[sg.statut] + '</span>' +
+        '<span class="code">' + (sg.tomes.length > 1 ? sg.tomes.length + " tomes" : "tome unique") + '</span>' +
+        (av.pagesTotal ? '<span class="code">' + nb(av.pagesTotal) + ' pages</span>' : "") +
+        (passage(sg) > 1 ? '<span class="code next">' + rangLecture(passage(sg)) + '</span>' : "") +
+      '</div>' +
+    '</div></div>';
+
+  if(av.pagesTotal){
+    h += '<div style="margin-top:14px">' + barre(av.pagesLues, av.pagesTotal, av.pct === 100 ? "fini" : "") +
+      '<div class="barmeta"><span>' + nb(av.pagesLues) + ' / ' + nb(av.pagesTotal) + ' pages</span>' +
+      '<span>' + av.pct + ' %</span></div>' +
+      (av.nonMesures ? '<div class="note" style="margin-top:5px">' + av.nonMesures + ' tomes non mesurés</div>' : "") +
+      (est ? '<div class="note" style="margin-top:5px">~' + est + ' j au rythme actuel</div>' : "") +
+      '</div>';
+  }
+
+  h += '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:14px">';
+  if(pr && !enCours(pr)) h += '<button class="btn pri" data-act="commencer" data-i="' + esc(pr.i) + '">Commencer</button>';
+  if(av.parus && av.lus >= av.parus) h += '<button class="btn ok" data-act="relire-saga" data-id="' + sg.id + '">Relire</button>';
+  h += '<button class="btn" data-act="archiver" data-id="' + sg.id + '">' + (sg.archive ? "Sortir des archives" : "Archiver") + '</button>' +
+    '<button class="btn dgr" data-act="supprimer-saga" data-id="' + sg.id + '">Retirer de la bibliothèque</button></div>';
+
+  h += '<div class="eyebrow">Note de la saga</div>' + blocNote(cleSaga(sg.id), passage(sg));
+  if(moy) h += '<div class="note" style="margin-top:-4px">Moyenne de tes tomes notés · ' + fmtNote(moy.n) + ' (' + moy.nb + ' tomes)</div>';
+
+  if(sg.resume) h += '<div class="eyebrow">Résumé</div><div class="note">' + esc(sg.resume.slice(0, 900)) + (sg.resume.length > 900 ? "…" : "") + '</div>';
+
+  h += '<div class="eyebrow">' + tomesOf(sg).length + ' tomes<b>' + av.lus + ' lus</b></div>' +
+    '<div class="card" style="padding:0 12px">' + tomesOf(sg).map(t => ligneTome(sg, t)).join("") + '</div>';
+  h += '<button class="btn full" data-act="ajouter-tome" data-id="' + sg.id + '" style="margin-top:10px">Ajouter un tome</button>';
+
+  /* Historique : toutes les lectures de la saga, du plus recent au premier. */
+  const hist = [];
+  tomesOf(sg).forEach(tm => lects(tm).forEach((l, idx) => hist.push({ tm, l, idx })));
+  hist.sort((a, b) => String(b.l.fin || b.l.debut).localeCompare(String(a.l.fin || a.l.debut)));
+  if(hist.length){
+    h += '<div class="eyebrow">Historique de lecture</div><div class="card" style="padding:0 12px">' +
+      hist.map(x => {
+        const l = x.l;
+        const et = l.etat === "finie" ? '<span class="code vu">Lu</span>'
+                 : l.etat === "en_cours" ? '<span class="code next">En cours</span>'
+                 : '<span class="code">Abandonné</span>';
+        const d = l.etat === "finie" ? "Terminé le " + fmtDate(l.fin)
+                : l.etat === "abandonnee" ? "Abandonné à la page " + (l.page || 0)
+                : "Commencé le " + fmtDate(l.debut);
+        return '<div class="tome"><span class="n">' + (x.tm.hs ? "HS" : x.tm.n) + '</span>' +
+          '<div style="flex:1;min-width:0"><div class="tt" style="font-size:13.5px">' + esc(x.tm.t) + '</div>' +
+          '<div class="meta">' + esc(d) + '</div></div>' + et +
+          '<button class="op sup" data-act="suppr-lecture" data-i="' + esc(x.tm.i) + '" data-idx="' + x.idx + '" aria-label="Supprimer">' + svg("poub", 15) + '</button></div>';
+      }).join("") + '</div>';
+  }
+  return h + '</div></div>';
+}
+
+/* ---------- edition d'un tome ---------- */
+function vueEditTome(){
+  const tm = tomeDe(state.editTome);
+  if(!tm) return "";
+  return '<div class="voile" data-act="fermer-modal"><div class="modal" data-stop="1">' +
+    '<h2>' + esc(tm.t) + '</h2>' +
+    '<label class="lb">Tome</label>' +
+    '<input class="tf" id="et-n" type="number" inputmode="numeric" value="' + (tm.n || 1) + '">' +
+    '<label class="lb">Nombre de pages</label>' +
+    '<input class="tf" id="et-pages" type="number" inputmode="numeric" value="' + (tm.pages || "") + '">' +
+    '<div class="note" style="margin-top:6px">Le total vient de Google Books. Corrige-le pour ton édition : une fois corrigé, il ne sera plus jamais réécrit.</div>' +
+    (tm.pagesManuel ? '<div class="note" style="color:var(--or);margin-top:5px">Pages corrigées à la main</div>' : "") +
+    '<label class="lb">Date annoncée</label>' +
+    '<input class="tf" id="et-d" type="date" value="' + esc(String(tm.d || "").slice(0, 10)) + '">' +
+    '<div class="lig" style="margin-top:8px"><div class="l">Compter les hors-séries</div>' +
+      '<button class="tg' + (tm.hs ? " on" : "") + '" data-act="tg-hs" role="switch" aria-checked="' + !!tm.hs + '"></button></div>' +
+    '<div class="grid2" style="margin-top:14px">' +
+      '<button class="btn pri" data-act="edit-tome-ok">Enregistrer</button>' +
+      '<button class="btn" data-act="fermer-modal">Fermer</button>' +
+    '</div>' +
+    '<button class="btn full dgr" data-act="suppr-tome" style="margin-top:9px">Supprimer</button>' +
+  '</div></div>';
+}
+
+/* ---------- editeur de note ---------- */
+function vueNote(){
+  const s = state.note;
+  if(!s) return "";
+  const e = entrees(s.k);
+  const exist = e.filter(x => x.p === s.p).pop();
+  return '<div class="voile" data-act="fermer-modal"><div class="modal" data-stop="1">' +
+    '<h2>' + esc(s.titre) + '</h2>' +
+    '<div class="note" style="margin-bottom:12px">' +
+      (exist && !s.neuve ? "Remplace la note du " + fmtDate(String(exist.q).slice(0, 10)) : "Ajoute une nouvelle note à l’historique") +
+      ' · ' + rangLecture(s.p) + '</div>' +
+    '<div style="display:flex;align-items:center;gap:11px">' + etoiles(s.n, true) +
+      '<span class="note-val" style="font-size:16px">' + (s.n ? fmtNote(s.n) : "—") + '</span></div>' +
+    '<label class="lb">Critique</label>' +
+    '<textarea class="ta" id="note-t" placeholder="Ce que tu en as pensé…">' + esc(s.t || "") + '</textarea>' +
+    '<div class="grid2" style="margin-top:14px">' +
+      '<button class="btn pri" data-act="note-ok">Enregistrer</button>' +
+      '<button class="btn" data-act="fermer-modal">Fermer</button>' +
+    '</div>' +
+    (exist && !s.neuve ? '<button class="btn full" data-act="note-neuve" style="margin-top:9px">Ajouter une note</button>' : "") +
+    (exist ? '<button class="btn full dgr" data-act="note-suppr" style="margin-top:9px">Supprimer</button>' : "") +
+  '</div></div>';
+}
+
+/* ============================================================
+   ONGLET 2 — JOURNAL
+   Le geste du soir en premier ecran, la vitesse construite dessous.
+   ============================================================ */
+function carteEnCours(sg, tm){
+  const cur = enCours(tm);
+  const page = cur ? (cur.page || 0) : 0;
+  const rest = tm.pages ? Math.max(0, tm.pages - page) : 0;
+  const est = rest ? estimerJours(rest) : null;
+  return '<div class="card"><div class="row" style="align-items:stretch">' +
+    '<button class="poster" data-act="ouvrir" data-id="' + sg.id + '" style="border:0;padding:0">' + imgCouv(tm) + '</button>' +
+    '<div class="info">' +
+      '<button data-act="ouvrir" data-id="' + sg.id + '" style="text-align:left;width:100%">' +
+        '<div class="title">' + esc(sg.titre) + '</div>' +
+        '<div class="sub">' + (sg.tomes.length > 1 ? "Tome " + tm.n + " · " : "") + esc(tm.t) + '</div>' +
+      '</button>' +
+      '<div class="pg">' +
+        '<input type="number" inputmode="numeric" min="0" value="' + page + '" data-act="page" data-i="' + esc(tm.i) + '" aria-label="Page courante">' +
+        '<span class="tot">/ ' + (tm.pages || "?") + '</span>' +
+        '<span class="pgadd">' +
+          '<button data-act="page-plus" data-i="' + esc(tm.i) + '" data-n="10">+10</button>' +
+          '<button data-act="page-plus" data-i="' + esc(tm.i) + '" data-n="25">+25</button>' +
+          '<button data-act="terminer" data-i="' + esc(tm.i) + '">Terminer</button>' +
+        '</span>' +
+      '</div>' +
+      (tm.pages ? barre(page, tm.pages, "", tm.pagesManuel) +
+        '<div class="barmeta"><span>p. ' + page + ' / ' + tm.pages + '</span>' +
+        '<span>' + (est ? "~" + est + " j au rythme actuel" : "") + '</span></div>' : "") +
+    '</div>' +
+  '</div></div>';
+}
+function vueJournal(){
+  const cours = tomesEnCours();
+  const v = vitesse();
+  let h = '<div class="eyebrow">En cours' + (cours.length ? '<b>' + cours.length + '</b>' : "") + '</div>';
+  if(!cours.length){
+    h += '<div class="vide"><b>Aucune lecture en cours</b>Ouvre un tome et appuie sur Commencer.</div>';
+  }else{
+    h += '<div class="stack">' + cours.map(x => carteEnCours(x.sg, x.tm)).join("") + '</div>';
+  }
+
+  /* Rythme */
+  const s = serieRythme(v.jours);
+  const maxi = Math.max(1, ...s.map(x => x.p));
+  h += '<div class="eyebrow">Rythme<b>sur ' + v.jours + ' jours</b></div><div class="card" style="padding:13px">';
+  if(!v.sur){
+    h += '<div class="note">Pas encore assez d’historique pour estimer ta vitesse.</div>';
+  }else{
+    h += '<div style="display:flex;align-items:baseline;gap:10px">' +
+      '<span class="mono" style="font-size:24px;font-weight:600;color:var(--signal)">' + Math.round(v.cal) + ' p/j</span>' +
+      '<span class="note">' + Math.round(v.actif) + ' p/j en jours de lecture</span></div>';
+  }
+  h += '<div class="spark">' + s.map((x, i) => {
+    const ht = x.p ? clamp(Math.round(x.p / maxi * 38), 2, 38) : 1;
+    return '<i class="' + (x.p ? (i === s.length - 1 ? "auj" : "") : "z") + '" style="height:' + ht + 'px" title="' + x.d + ' · ' + x.p + ' pages"></i>';
+  }).join("") + '</div>' +
+  '<div class="tranchemeta"><span>' + nb(v.total) + ' pages</span><span>' + v.actifs + ' jours</span></div></div>';
+
+  /* Historique quotidien */
+  const jours = Object.values(DB.rythme).filter(x => x.p > 0).sort((a, b) => b.d.localeCompare(a.d));
+  if(jours.length){
+    const vus = jours.slice(0, state.maxJ);
+    h += '<div class="eyebrow">Historique de lecture</div><div class="card" style="padding:0 12px">' +
+      vus.map(x => {
+        const titres = Object.keys(x.t || {}).map(id => { const t = tomeDe(id); return t ? t.t : null; }).filter(Boolean);
+        return '<div class="tome">' +
+          '<span class="n" style="min-width:52px;text-align:center">' + nb(x.p) + '</span>' +
+          '<div style="flex:1;min-width:0"><div class="tt" style="font-size:13.5px">' + esc(fmtJour(x.d)) + '</div>' +
+          '<div class="meta">' + esc(titres.join(" · ") || "—") + '</div></div></div>';
+      }).join("") + '</div>';
+    if(jours.length > vus.length){
+      h += '<button class="btn full" data-act="plus-j" style="margin-top:12px">Afficher plus</button>';
+    }
+  }
+  return h;
+}
+
+/* ============================================================
+   ONGLET 3 — AGENDA
+   Aucune API ne publie fiablement les parutions VF a venir. On combine
+   donc trois sources : ce que tu saisis, ce que Google date dans le
+   futur, et une reverification periodique de tes sagas.
+   ============================================================ */
+function vueAgenda(){
+  const auj = todayISO();
+  const l = [];
+  Object.values(DB.sagas).forEach(sg => {
+    if(sg.archive) return;
+    (sg.tomes || []).forEach(tm => {
+      const d = String(tm.d || "").slice(0, 10);
+      if(d && d > auj) l.push({ sg, tm, d });
+    });
+  });
+  l.sort((a, b) => a.d.localeCompare(b.d));
+
+  let h = '<div class="eyebrow">À paraître' + (l.length ? '<b>' + l.length + '</b>' : "") + '</div>';
+  if(!l.length){
+    h += '<div class="vide"><b>Rien d’annoncé</b>Les dates de parution en français sont rarement publiées par les API. Ajoute-les à la main, ou laisse Marge-page revérifier tes sagas.</div>';
+  }else{
+    let moisCourant = "";
+    h += '<div class="stack">';
+    l.forEach(x => {
+      const d = new Date(x.d);
+      const m = MOIS_LONG()[d.getMonth()] + " " + d.getFullYear();
+      if(m !== moisCourant){
+        moisCourant = m;
+        h += '<div class="eyebrow" style="margin:14px 0 2px">' + esc(m) + '</div>';
+      }
+      h += '<div class="card"><button class="row" data-act="ouvrir" data-id="' + x.sg.id + '">' +
+        '<div class="poster" style="width:44px;height:66px;flex:0 0 44px">' + imgCouv(x.tm) + '</div>' +
+        '<div class="info"><div class="title" style="font-size:14.5px">' + esc(x.tm.t) + '</div>' +
+        '<div class="sub">' + esc(x.sg.titre) + (x.sg.auteurs[0] ? " · " + esc(x.sg.auteurs[0]) : "") + '</div>' +
+        '<div style="margin-top:6px"><span class="code next">' + esc(fmtDate(x.d)) + '</span>' +
+        (x.tm.attendu ? ' <span class="code">Date annoncée</span>' : "") + '</div></div></button></div>';
+    });
+    h += '</div>';
+  }
+
+  h += '<div class="eyebrow">Revérifier les sagas</div><div class="card" style="padding:13px">' +
+    '<div class="note">Marge-page relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.</div>';
+  if(DB.meta.verif) h += '<div class="note" style="margin-top:7px">Dernière vérification · ' + esc(fmtDate(jourISO(new Date(DB.meta.verif)))) + '</div>';
+  if(state.verif && state.verif.length){
+    h += '<div class="eyebrow" style="margin:14px 0 8px">' + state.verif.length + ' tomes inédits repérés</div><div class="stack">' +
+      state.verif.map((x, i) => '<div class="card"><div class="row">' +
+        '<div class="poster" style="width:40px;height:60px;flex:0 0 40px">' + imgCouv(x.v) + '</div>' +
+        '<div class="info"><div class="title" style="font-size:14px">' + esc(x.v.t) + '</div>' +
+        '<div class="sub">' + esc(x.sg.titre) + '</div></div>' +
+        '<button class="btn sm pri" data-act="verif-add" data-idx="' + i + '">Ajouter</button>' +
+      '</div></div>').join("") + '</div>';
+  }else if(state.verif){
+    h += '<div class="note" style="margin-top:8px;color:var(--vu)">Aucun tome inédit</div>';
+  }
+  h += '<button class="btn full" data-act="verifier" style="margin-top:11px"' + (state.charge ? " disabled" : "") + '>' +
+    (state.charge ? "Chargement…" : "Revérifier les sagas") + '</button></div>';
+  return h;
+}
+
+/* ============================================================
+   ONGLET 4 — STATS
+   ============================================================ */
+function toutesLectures(){
+  const l = [];
+  Object.values(DB.sagas).forEach(sg => (sg.tomes || []).forEach(tm =>
+    lects(tm).forEach(x => l.push({ sg, tm, l:x }))));
+  return l;
+}
+function vueStats(){
+  const lec = toutesLectures();
+  const finies_ = lec.filter(x => x.l.etat === "finie");
+  if(!lec.length && !Object.keys(DB.rythme).length) return '<div class="vide">Rien à compter pour l’instant</div>';
+
+  const pagesTotal = Object.values(DB.rythme).reduce((a, b) => a + (b.p || 0), 0);
+  const sagasLues = Object.values(DB.sagas).filter(sg => sg.statut === "lu").length;
+  const longueurs = finies_.map(x => x.tm.pages).filter(Boolean);
+  const moyLong = longueurs.length ? longueurs.reduce((a, b) => a + b, 0) / longueurs.length : 0;
+
+  let h = '<div class="eyebrow">Pages lues</div><div class="grid2">' +
+    ['<div class="card" style="padding:13px"><div class="mono" style="font-size:24px;font-weight:600;color:var(--signal)">' + nb(pagesTotal) + '</div><div class="note">Pages lues</div></div>',
+     '<div class="card" style="padding:13px"><div class="mono" style="font-size:24px;font-weight:600">' + finies_.length + '</div><div class="note">Tomes lus</div></div>',
+     '<div class="card" style="padding:13px"><div class="mono" style="font-size:24px;font-weight:600">' + sagasLues + '</div><div class="note">Sagas terminées</div></div>',
+     '<div class="card" style="padding:13px"><div class="mono" style="font-size:24px;font-weight:600">' + (moyLong ? nb(moyLong) : "—") + '</div><div class="note">Longueur moyenne</div></div>'
+    ].join("") + '</div>';
+
+  /* Pages par mois, douze derniers */
+  const mois = {};
+  Object.values(DB.rythme).forEach(x => {
+    const m = String(x.d).slice(0, 7);
+    mois[m] = (mois[m] || 0) + (x.p || 0);
+  });
+  const cles = Object.keys(mois).sort().slice(-12);
+  if(cles.length){
+    const maxi = Math.max(...cles.map(k => mois[k]));
+    h += '<div class="eyebrow">Par mois</div><div class="card" style="padding:13px">' +
+      cles.map(k => {
+        const d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1);
+        return '<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">' +
+          '<span class="mono" style="font-size:11px;color:var(--gris);flex:0 0 62px">' + MOIS()[d.getMonth()] + " " + String(d.getFullYear()).slice(2) + '</span>' +
+          '<div class="bar" style="flex:1"><i style="width:' + Math.round(mois[k] / maxi * 100) + '%"></i></div>' +
+          '<span class="mono" style="font-size:11px;flex:0 0 48px;text-align:right">' + nb(mois[k]) + '</span></div>';
+      }).join("") + '</div>';
+  }
+
+  /* Plus longue serie de jours consecutifs */
+  const jours = Object.keys(DB.rythme).filter(d => DB.rythme[d].p > 0).sort();
+  let best = 0, cur = 0, prev = null;
+  jours.forEach(d => {
+    if(prev){
+      const a = new Date(prev), b = new Date(d);
+      cur = Math.round((b - a) / 86400000) === 1 ? cur + 1 : 1;
+    }else cur = 1;
+    best = Math.max(best, cur); prev = d;
+  });
+  if(best) h += '<div class="eyebrow">Plus longue série de jours</div><div class="card" style="padding:13px">' +
+    '<span class="mono" style="font-size:22px;font-weight:600;color:var(--or)">' + best + ' jours</span></div>';
+
+  /* Distribution des notes */
+  const notes = Object.values(DB.notes).map(r => r.e[r.e.length - 1]).filter(Boolean).map(x => x.n).filter(n => n > 0);
+  if(notes.length){
+    const bac = [0,0,0,0,0];
+    notes.forEach(n => bac[clamp(Math.ceil(n) - 1, 0, 4)]++);
+    const maxi = Math.max(...bac);
+    h += '<div class="eyebrow">Distribution de tes notes</div><div class="card" style="padding:13px">' +
+      bac.map((v, i) => '<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">' +
+        '<span class="mono" style="font-size:11px;color:var(--or);flex:0 0 34px">' + (i + 1) + ' ★</span>' +
+        '<div class="bar" style="flex:1"><i style="width:' + (maxi ? Math.round(v / maxi * 100) : 0) + '%;background:var(--or)"></i></div>' +
+        '<span class="mono" style="font-size:11px;flex:0 0 24px;text-align:right">' + v + '</span></div>').join("") + '</div>';
+  }
+
+  /* Genres et editeurs */
+  const compter = (f) => {
+    const m = {};
+    Object.values(DB.sagas).forEach(sg => (sg.tomes || []).forEach(tm => f(tm, sg).forEach(x => { if(x) m[x] = (m[x] || 0) + 1; })));
+    return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  };
+  const g = compter((tm, sg) => sg.genres || []);
+  const ed = compter(tm => [tm.editeur]);
+  const nuage = (l) => '<div class="chips" style="flex-wrap:wrap;overflow:visible">' +
+    l.map(([k, v]) => '<span class="chip">' + esc(k) + ' <b style="color:var(--signal)">' + v + '</b></span>').join("") + '</div>';
+  if(g.length)  h += '<div class="eyebrow">Genres</div>' + nuage(g);
+  if(ed.length) h += '<div class="eyebrow">Éditeurs</div>' + nuage(ed);
+  return h;
+}
+
+/* ============================================================
+   ONGLET 5 — REGLAGES
+   ============================================================ */
+function joursDepuisExport(){
+  if(!DB.meta || !DB.meta.exporte) return null;
+  return Math.floor((Date.now() - DB.meta.exporte) / 86400000);
+}
+function sauvegardeVieille(){
+  if(Object.keys(DB.sagas).length < 3) return false;
+  const j = joursDepuisExport();
+  return j === null || j > 60;
+}
+let quota = null;
+async function mesurerQuota(){
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const e = await navigator.storage.estimate();
+      quota = { u:e.usage || 0, q:e.quota || 0 };
+    }
+  }catch(e){}
+}
+function vueReglages(){
+  const st = DB.settings;
+  const j = joursDepuisExport();
+  const et = gdEtat();
+  let h = '<div class="eyebrow">Affichage</div><div class="set">' +
+    '<div class="lig"><div class="l">Thème</div><div class="chips">' +
+      '<button class="chip' + (themeActuel() === "sombre" ? " on" : "") + '" data-act="theme" data-id="sombre">Sombre</button>' +
+      '<button class="chip' + (themeActuel() === "clair" ? " on" : "") + '" data-act="theme" data-id="clair">Clair</button>' +
+    '</div></div>' +
+    '<div class="lig"><div class="l">Langue de l’application</div><div class="chips">' +
+      '<button class="chip' + (st.langue === "fr" ? " on" : "") + '" data-act="langue" data-id="fr">FR</button>' +
+      '<button class="chip' + (st.langue === "en" ? " on" : "") + '" data-act="langue" data-id="en">EN</button>' +
+    '</div></div>' +
+    '<div class="lig"><div class="l">Compter les hors-séries<div class="note">Nouvelles, préquelles et compagnons entrent alors dans la progression des sagas.</div></div>' +
+      '<button class="tg' + (st.hs ? " on" : "") + '" data-act="tg" data-k="hs" role="switch" aria-checked="' + !!st.hs + '"></button></div>' +
+    '<div class="lig"><div class="l">Fenêtre de calcul du rythme</div><div class="chips">' +
+      [30, 60, 90].map(n => '<button class="chip' + (st.fenetre === n ? " on" : "") + '" data-act="fenetre" data-id="' + n + '">' + n + ' j</button>').join("") +
+    '</div></div></div>';
+
+  h += '<div class="eyebrow">Cloud</div><div class="set">' +
+    '<div class="note">' + esc(et.txt) + '</div>' +
+    (st.gdMail ? '<div class="note" style="margin-top:5px">Compte relié · ' + esc(st.gdMail) + '</div>' : "") +
+    (DB.meta.cloudErr ? '<div class="note" style="color:var(--rouge);margin-top:5px">' + esc(DB.meta.cloudErr.m) + '</div>' : "") +
+    '<div class="lig" style="margin-top:8px"><div class="l">Dépôt automatique<div class="note">Deux minutes après une modification, au plus une fois par demi-heure.</div></div>' +
+      '<button class="tg' + (st.gdAuto ? " on" : "") + '" data-act="tg" data-k="gdAuto" role="switch" aria-checked="' + !!st.gdAuto + '"></button></div>' +
+    '<div class="grid2" style="margin-top:10px">' +
+      (gdConnecte()
+        ? '<button class="btn pri" data-act="gd-envoyer">Sauvegarder maintenant</button><button class="btn" data-act="gd-recuperer">Récupérer depuis Drive</button>'
+        : '<button class="btn pri full" data-act="gd-relier" style="grid-column:1/-1">Relier un compte Google</button>') +
+    '</div>' +
+    (gdConnecte() ? '<button class="btn full dgr" data-act="gd-delier" style="margin-top:9px">Délier</button>' : "") +
+    (gidDuSite() ? "" :
+      '<label class="lb">Identifiant client Google</label><input class="tf" id="s-gid" value="' + esc(st.gid) + '" placeholder="…apps.googleusercontent.com">') +
+    '</div>';
+
+  h += '<div class="eyebrow">Données</div><div class="set">' +
+    '<div class="note">Une sauvegarde complète : sagas, tomes, lectures, notes, rythme. Garde-la, c’est ton seul filet.</div>' +
+    '<div class="note" style="margin-top:5px">Dernier export · ' + (j === null ? "jamais" : j + " jours") + '</div>' +
+    '<div class="grid2" style="margin-top:10px">' +
+      '<button class="btn" data-act="export-json">Exporter en JSON</button>' +
+      '<button class="btn" data-act="import-json">Importer un JSON</button>' +
+    '</div>' +
+    '<button class="btn full" data-act="export-csv" style="margin-top:9px">Exporter les lectures en CSV</button>' +
+    '<div class="note" style="margin-top:8px">L’import fusionne sans rien écraser : seules les entrées absentes sont ajoutées.</div>' +
+    '<label class="lb">Clé Google Books</label>' +
+    '<input class="tf" id="s-gb" value="' + esc(st.gbkey) + '" placeholder="AIza…">' +
+    '<div class="note" style="margin-top:6px">Facultative. Sans elle, Google limite plus sévèrement les requêtes.</div>' +
+    (quota && quota.q ? '<div style="margin-top:12px"><div class="note">' + octets(quota.u) + ' · ' +
+      Math.round(quota.u / quota.q * 100) + ' % du quota utilisé</div>' +
+      '<div class="jauge' + (quota.u / quota.q > .9 ? " plein" : "") + '"><i style="width:' +
+      clamp(Math.round(quota.u / quota.q * 100), 1, 100) + '%"></i></div></div>' : "") +
+    '<button class="btn full dgr" data-act="purger" style="margin-top:12px">Tout effacer</button>' +
+    '<div class="note" style="margin-top:6px">Efface la totalité de tes données locales. Sans retour.</div>' +
+  '</div>';
+
+  h += '<div class="eyebrow">Journal des versions</div><div class="set">' +
+    JOURNAL.map(c => '<div class="cl"><div class="cl-h"><span class="cl-v">v' + c.v + '</span>' +
+      '<span class="cl-d">' + c.d + '</span><span class="cl-t">' + esc(c.t) + '</span></div>' +
+      '<ul>' + c.l.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></div>').join("") + '</div>';
+
+  h += '<p class="note" style="text-align:center;margin:22px 0 6px">Marge-page v' + VERSION +
+    ' · métadonnées Google Books, couvertures Open Library</p>';
+  return h;
+}
+
+/* ============================================================
+   SAUVEGARDE GOOGLE DRIVE
+   Flux OAuth « jeton » de Google Identity Services : pas de secret cote
+   client, pas de jeton de rafraichissement. Portee drive.file :
+   Marge-page ne voit que les fichiers qu'elle a crees.
+   ============================================================ */
+const GD = { jeton:null, expire:0, client:null, attente:[], enCours:false };
+const gdClient = () => ((DB.settings && DB.settings.gid) || GID_SITE || "").trim();
+const gidDuSite = () => !!(GID_SITE && !(DB.settings && DB.settings.gid));
+const gdConnecte = () => !!(gdClient() && DB.settings.gdFichier);
+
+function chargerGIS(){
+  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if(GD.chargement) return GD.chargement;
+  GD.chargement = new Promise((res, rej) => {
+    const b = document.createElement("script");
+    b.src = "https://accounts.google.com/gsi/client";
+    b.async = true; b.defer = true;
+    b.onload = () => res();
+    b.onerror = () => rej(new Error("bibliothèque Google injoignable"));
+    document.head.appendChild(b);
+  });
+  return GD.chargement;
+}
+async function gdJeton(interactif){
+  if(GD.jeton && Date.now() < GD.expire - 60000) return GD.jeton;
+  if(!gdClient()) throw new Error("identifiant client absent");
+  await chargerGIS();
+  return new Promise((res, rej) => {
+    if(!GD.client){
+      GD.client = google.accounts.oauth2.initTokenClient({
+        client_id: gdClient(),
+        scope: "https://www.googleapis.com/auth/drive.file",
+        callback: r => {
+          if(r && r.access_token){
+            GD.jeton = r.access_token;
+            GD.expire = Date.now() + ((r.expires_in || 3600) * 1000);
+            GD.attente.forEach(f => f.res(GD.jeton));
+          }else GD.attente.forEach(f => f.rej(new Error("autorisation refusée")));
+          GD.attente = [];
+        },
+        error_callback: e => {
+          GD.attente.forEach(f => f.rej(new Error((e && (e.type || e.message)) || "autorisation impossible")));
+          GD.attente = [];
+        }
+      });
+    }
+    GD.attente.push({ res, rej });
+    /* « hint » designe le compte a reutiliser : sans lui, Google affiche son
+       selecteur des qu'il connait plusieurs comptes.                        */
+    const dem = { prompt: interactif ? "consent" : "" };
+    if(DB.settings.gdMail) dem.hint = DB.settings.gdMail;
+    try{ GD.client.requestAccessToken(dem); }
+    catch(e){ GD.attente = []; rej(e); }
+  });
+}
+async function gdAppel(url, opts, interactif){
+  const t = await gdJeton(!!interactif);
+  const o = opts || {};
+  const r = await fetch(url, { ...o, headers:{ Authorization:"Bearer " + t, ...(o.headers || {}) } });
+  if(r.status === 401){ GD.jeton = null; throw new Error("session expirée"); }
+  if(!r.ok) throw new Error("Drive " + r.status + " " + (await r.text()).slice(0, 120));
+  return r;
+}
+const GD_FICHIER = "margepage-sauvegarde.json";
+const gdNomDossier = () => (DB.settings.gdNom || "Marge-page").replace(/['\\]/g, "");
+
+async function gdDossier(interactif){
+  if(DB.settings.gdDossier) return DB.settings.gdDossier;
+  const q = "mimeType='application/vnd.google-apps.folder' and name='" + gdNomDossier() + "' and trashed=false";
+  const r = await gdAppel("https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + encodeURIComponent(q), null, interactif);
+  const d = await r.json();
+  let id = d.files && d.files[0] && d.files[0].id;
+  if(!id){
+    const c = await gdAppel("https://www.googleapis.com/drive/v3/files?fields=id", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ name:gdNomDossier(), mimeType:"application/vnd.google-apps.folder" })
+    });
+    id = (await c.json()).id;
+  }
+  DB.settings.gdDossier = id; sauver();
+  return id;
+}
+function contenuSauvegarde(){
+  return JSON.stringify({ ...DB, app:"margepage", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() });
+}
+async function gdRetenirCompte(){
+  if(DB.settings.gdMail) return;
+  try{
+    const r = await gdAppel("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)");
+    const d = await r.json();
+    const m = d && d.user && d.user.emailAddress;
+    if(m){ DB.settings.gdMail = m; sauver(true); }
+  }catch(e){ /* sans importance : on retombe sur le selecteur */ }
+}
+async function gdEnvoyer(interactif){
+  if(GD.enCours) return null;
+  GD.enCours = true;
+  try{
+    const contenu = contenuSauvegarde();
+    if(DB.settings.gdFichier){
+      try{
+        await gdAppel("https://www.googleapis.com/upload/drive/v3/files/" + DB.settings.gdFichier + "?uploadType=media",
+          { method:"PATCH", headers:{ "Content-Type":"application/json" }, body:contenu }, interactif);
+        DB.meta.cloud = Date.now(); DB.meta.exporte = Date.now(); DB.meta.cloudErr = null; sauver(true);
+        return contenu.length;
+      }catch(e){
+        if(!/Drive 404/.test(e.message)) throw e;
+        DB.settings.gdFichier = "";   /* efface cote Drive : on en recree un */
+      }
+    }
+    const dossier = await gdDossier(interactif);
+    const lim = "margepage" + Date.now();
+    const corps = "--" + lim + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+      JSON.stringify({ name:GD_FICHIER, parents:[dossier] }) + "\r\n" +
+      "--" + lim + "\r\nContent-Type: application/json\r\n\r\n" + contenu + "\r\n--" + lim + "--";
+    const r = await gdAppel("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+      { method:"POST", headers:{ "Content-Type":"multipart/related; boundary=" + lim }, body:corps }, interactif);
+    DB.settings.gdFichier = (await r.json()).id;
+    DB.meta.cloud = Date.now(); DB.meta.exporte = Date.now(); DB.meta.cloudErr = null; sauver(true);
+    return contenu.length;
+  }finally{ GD.enCours = false; }
+}
+async function gdRecuperer(interactif){
+  if(!DB.settings.gdFichier){
+    const q = "name='" + GD_FICHIER + "' and trashed=false";
+    const r = await gdAppel("https://www.googleapis.com/drive/v3/files?fields=files(id,modifiedTime)&orderBy=modifiedTime desc&q=" +
+      encodeURIComponent(q), null, interactif);
+    const d = await r.json();
+    if(!d.files || !d.files.length) throw new Error("aucune sauvegarde trouvée sur ce compte");
+    DB.settings.gdFichier = d.files[0].id; sauver();
+  }
+  const r = await gdAppel("https://www.googleapis.com/drive/v3/files/" + DB.settings.gdFichier + "?alt=media", null, interactif);
+  return r.json();
+}
+function gdDeconnecter(){
+  try{ if(GD.jeton && window.google && google.accounts) google.accounts.oauth2.revoke(GD.jeton); }catch(e){}
+  GD.jeton = null; GD.expire = 0; GD.client = null;
+  DB.settings.gdFichier = ""; DB.settings.gdDossier = ""; DB.settings.gdMail = "";
+  DB.meta.cloud = 0; sauver();
+}
+/* Depot discret, declenche par les modifications et rien d'autre. Deux
+   minutes apres le dernier changement, au plus une fois par demi-heure.
+   Quand ce delai n'est pas ecoule, le depot est reprogramme : rien ne se
+   perd, y compris les dernieres modifications avant de fermer.          */
+const CLOUD_MINI = 30 * 60000;
+function gdReste(){ return CLOUD_MINI - (Date.now() - (DB.meta.cloud || 0)); }
+function gdPourquoiPas(){
+  if(!gdConnecte()) return "aucun compte relié";
+  if(!DB.settings.gdAuto) return "dépôt automatique désactivé";
+  if((DB.meta.modifie || 0) <= (DB.meta.cloud || 0)) return "à jour, rien de neuf depuis le dernier dépôt";
+  const r = gdReste();
+  if(r > 0) return "modifications en attente, dépôt dans " + Math.ceil(r / 60000) + " min";
+  if(_cloudQuand > Date.now()) return "dépôt programmé dans " + Math.max(1, Math.round((_cloudQuand - Date.now()) / 60000)) + " min";
+  return null;
+}
+function gdEtat(){
+  const e = DB.meta.cloudErr;
+  if(e && (DB.meta.modifie || 0) > (DB.meta.cloud || 0))
+    return { txt:"dernier dépôt automatique en échec : " + e.m + " — utilise Sauvegarder", ko:true };
+  return { txt: gdPourquoiPas() || "dépôt imminent", ko:false };
+}
+async function gdAuto(){
+  _cloudQuand = 0;
+  if(!gdConnecte() || !DB.settings.gdAuto) return;
+  if((DB.meta.modifie || 0) <= (DB.meta.cloud || 0)) return;
+  const r = gdReste();
+  if(r > 0){
+    clearTimeout(_cloud);
+    _cloudQuand = Date.now() + r + 2000;
+    _cloud = setTimeout(gdAuto, r + 2000);
+    return;
+  }
+  try{ await gdEnvoyer(false); }
+  catch(e){
+    /* Un echec silencieux laissait croire que tout allait bien : on le
+       garde et on l'affiche dans les Reglages.                          */
+    DB.meta.cloudErr = { q:Date.now(), m:String((e && e.message) || e).slice(0, 140) };
+    sauver(true);
+  }
+  if(state.tab === "reglages" && !state.fiche) render();
+}
+
+/* ============================================================
+   EXPORT, IMPORT, FUSION
+   ============================================================ */
+function telecharger(nom, contenu, mime){
+  const b = new Blob([contenu], { type: mime || "application/json" });
+  const u = URL.createObjectURL(b);
+  const a = document.createElement("a");
+  a.href = u; a.download = nom; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 500);
+}
+function exporterJSON(){
+  telecharger("margepage-v" + VERSION + "-" + todayISO() + ".json",
+    JSON.stringify({ ...DB, app:"margepage", appVersion:VERSION, schema:SCHEMA, exportedAt:new Date().toISOString() }, null, 1));
+  DB.meta.exporte = Date.now(); sauver(true);
+  toast("Enregistré");
+}
+const csvC = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+function exporterCSV(){
+  const l = ["saga,auteur,tome,titre,pages,debut,fin,page_atteinte,etat,note,critique"];
+  Object.values(DB.sagas).forEach(sg => (sg.tomes || []).forEach(tm => {
+    const n = derniereNote(cleTome(tm.i));
+    const ls = lects(tm);
+    if(!ls.length){
+      l.push([sg.titre, sg.auteurs[0] || "", tm.n, tm.t, tm.pages || "", "", "", "", "", n ? n.n : "", n ? n.t : ""].map(csvC).join(","));
+    }else ls.forEach(x => {
+      l.push([sg.titre, sg.auteurs[0] || "", tm.n, tm.t, tm.pages || "", x.debut || "", x.fin || "",
+              x.page || "", x.etat, n ? n.n : "", n ? n.t : ""].map(csvC).join(","));
+    });
+  }));
+  telecharger("margepage-v" + VERSION + "-lectures-" + todayISO() + ".csv", l.join("\n"), "text/csv;charset=utf-8");
+}
+/* Fusion d'une sauvegarde, jamais destructive : rien n'est ecrase. Les
+   sagas absentes sont ajoutees, les lectures reunies par (tome, debut),
+   les notes par horodatage, le rythme au maximum jour par jour.        */
+function fusionner(d){
+  if(!d || !d.sagas) throw new Error("format inattendu");
+  let ns = 0, nl = 0, nt = 0;
+  Object.entries(d.sagas).forEach(([k, v]) => {
+    const cur = DB.sagas[k];
+    if(!cur){ DB.sagas[k] = { passage:1, ...v }; ns++; return; }
+    (v.tomes || []).forEach(tm => {
+      if(!cur.tomes.some(x => x.i === tm.i)){ cur.tomes.push(tm); nt++; }
+    });
+    cur.tomes.sort((a, b) => (a.n || 0) - (b.n || 0));
+  });
+  Object.entries(d.lectures || {}).forEach(([k, v]) => {
+    const inc = Array.isArray(v) ? v : [];
+    const cur = Array.isArray(DB.lectures[k]) ? DB.lectures[k] : [];
+    const vus = new Set(cur.map(x => x.debut + "|" + (x.fin || "")));
+    inc.forEach(x => { const c = x.debut + "|" + (x.fin || ""); if(!vus.has(c)){ cur.push(x); vus.add(c); nl++; } });
+    cur.sort((a, b) => String(a.debut).localeCompare(String(b.debut)));
+    if(cur.length) DB.lectures[k] = cur;
+  });
+  Object.entries(d.notes || {}).forEach(([k, v]) => {
+    if(!v || !Array.isArray(v.e) || !v.e.length) return;
+    const cur = DB.notes[k];
+    if(!cur){ DB.notes[k] = v; return; }
+    const vus = new Set(cur.e.map(x => x.q));
+    v.e.forEach(x => { if(!vus.has(x.q)) cur.e.push(x); });
+    cur.e.sort((a, b) => (a.p - b.p) || String(a.q).localeCompare(String(b.q)));
+  });
+  Object.entries(d.rythme || {}).forEach(([k, v]) => {
+    const cur = DB.rythme[k];
+    if(!cur || (v.p || 0) > (cur.p || 0)) DB.rythme[k] = v;
+  });
+  if(d.settings) ["gbkey", "gid", "langue", "pays"].forEach(k => {
+    if(d.settings[k] && !DB.settings[k]) DB.settings[k] = d.settings[k];
+  });
+  Object.values(DB.sagas).forEach(sg => { if(!sg.passage) sg.passage = 1; });
+  toutSalir(); render();
+  return { ns, nl, nt };
+}
+function importerFichier(){
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = ".json,application/json";
+  i.onchange = () => {
+    const f = i.files && i.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const res = fusionner(JSON.parse(r.result));
+        toast("Import terminé · " + res.ns + " sagas, " + res.nt + " tomes, " + res.nl + " lectures");
+      }catch(e){ toast("Fichier illisible : " + ((e && e.message) || e)); }
+    };
+    r.readAsText(f);
+  };
+  i.click();
+}
+
+/* ---------- theme ---------- */
+function themeActuel(){ return document.documentElement.getAttribute("data-theme") === "clair" ? "clair" : "sombre"; }
+function poserTheme(t){
+  document.documentElement.setAttribute("data-theme", t === "clair" ? "clair" : "sombre");
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content", t === "clair" ? "#f5f2ec" : "#12161b");
+}
+
+/* ============================================================
+   EVENEMENTS
+   Un seul ecouteur sur le document : chaque bouton porte son data-act.
+   ============================================================ */
+function fermerTout(){ state.apercu = null; state.rattache = null; state.note = null; state.editTome = null; }
+
+document.addEventListener("click", async ev => {
+  const cible = ev.target.closest("[data-act]");
+  if(!cible){
+    /* clic sur le voile : on ferme, sauf si le clic vient du panneau */
+    return;
+  }
+  const a = cible.dataset.act;
+  const id = cible.dataset.id;
+  const i = cible.dataset.i;
+
+  /* --- navigation --- */
+  if(a === "tab"){ state.tab = id; state.cherche = false; state.cible = null; state.max = 60; state.maxJ = 60; render(); return; }
+  if(a === "go-search"){ state.cherche = true; state.res = null; render(); setTimeout(() => { const q = $("#q"); if(q) q.focus(); }, 40); return; }
+  if(a === "fermer-recherche"){ state.cherche = false; state.q = ""; state.res = null; state.cible = null; render(); return; }
+  if(a === "fermer-fiche"){ state.fiche = null; render(); return; }
+  if(a === "fermer-modal"){
+    /* Le voile ferme, le panneau ne ferme pas : sans cette garde, un clic
+       n'importe ou dans la fenetre la refermait, la fenetre etant fille du
+       voile qui porte l'action.                                          */
+    if(cible.classList.contains("voile") && ev.target.closest("[data-stop]")) return;
+    fermerTout(); render(); return;
+  }
+  if(a === "plus"){ state.max += 60; render(); return; }
+  if(a === "plus-j"){ state.maxJ += 60; render(); return; }
+  if(a === "filtre"){ DB.settings.filtre = id; state.max = 60; sauver(); render(); return; }
+  if(a === "tri"){ DB.settings.tri = id; sauver(); render(); return; }
+  if(a === "ouvrir"){ state.fiche = id; state.animer = true; render(); return; }
+
+  /* --- recherche et ajout --- */
+  if(a === "apercu"){
+    const v = (state.res || []).find(x => x.i === i);
+    if(!v) return;
+    const deja = Object.values(DB.sagas).find(sg => sg.tomes.some(t => t.i === v.i));
+    if(deja){ state.cherche = false; state.fiche = deja.id; state.animer = true; render(); return; }
+    state.apercu = v; render(); return;
+  }
+  if(a === "creer-saga"){
+    const v = state.apercu; if(!v) return;
+    const sg = nouvelleSaga(v, "a_lire");
+    fermerTout(); state.cherche = false; state.q = ""; state.res = null; state.cible = null;
+    state.fiche = sg.id; state.animer = true;
+    render(); toast("Ajouté"); return;
+  }
+  if(a === "ouvrir-rattacher"){ state.rattache = state.apercu; state.apercu = null; render(); return; }
+  if(a === "rattacher"){
+    const v = state.rattache || state.apercu, sg = DB.sagas[id];
+    if(!v || !sg) return;
+    const tm = ajouterTome(sg, v);
+    fermerTout(); state.cherche = false; state.q = ""; state.res = null; state.cible = null;
+    state.fiche = sg.id; state.animer = true;
+    render(); toast(tm ? "Ajouté" : "Déjà dans ta bibliothèque"); return;
+  }
+  if(a === "ajouter-tome"){
+    state.fiche = null; state.cherche = true; state.res = null; state.cible = id;
+    const sg = DB.sagas[id];
+    state.q = sg ? sg.titre : "";
+    render();
+    if(state.q) lancerRecherche();
+    return;
+  }
+
+  /* --- lecture --- */
+  if(a === "commencer"){ const tm = tomeDe(i); if(tm){ commencer(tm, sagaDe(i)); render(); } return; }
+  if(a === "terminer"){ const tm = tomeDe(i); if(tm){ terminer(tm, sagaDe(i)); render(); toast("Enregistré"); } return; }
+  if(a === "abandonner"){ const tm = tomeDe(i); if(tm){ abandonner(tm, sagaDe(i)); render(); } return; }
+  if(a === "marquer-lu"){
+    const tm = tomeDe(i), sg = sagaDe(i);
+    if(tm){ commencer(tm, sg); terminer(tm, sg); render(); }
+    return;
+  }
+  if(a === "relire"){
+    const tm = tomeDe(i), sg = sagaDe(i);
+    if(tm){ commencer(tm, sg); render(); }
+    return;
+  }
+  if(a === "relire-saga"){
+    const sg = DB.sagas[id];
+    if(sg){ sg.passage = passage(sg) + 1; sg.statut = "en_cours"; sg.activite = Date.now(); sauverSaga(sg); render(); }
+    return;
+  }
+  if(a === "page-plus"){
+    const tm = tomeDe(i); if(!tm) return;
+    const c = enCours(tm);
+    poserPage(tm, (c ? (c.page || 0) : 0) + Number(cible.dataset.n || 10));
+    render(); return;
+  }
+  if(a === "suppr-lecture"){
+    const tm = tomeDe(i); if(!tm) return;
+    const idx = Number(cible.dataset.idx);
+    const ote = retirerLecture(tm, idx);
+    if(ote){ corbeille = { type:"lecture", tomeId:tm.i, idx, val:ote }; render(); toast("Lecture retirée", "annuler"); }
+    return;
+  }
+
+  /* --- favori, archive, suppression --- */
+  if(a === "favori"){
+    const sg = DB.sagas[id]; if(!sg) return;
+    sg.favori = !sg.favori; sauverSaga(sg); render(); return;
+  }
+  if(a === "archiver"){
+    const sg = DB.sagas[id]; if(!sg) return;
+    sg.archive = !sg.archive; sauverSaga(sg); render();
+    toast(sg.archive ? "Archiver" : "Sortir des archives"); return;
+  }
+  if(a === "supprimer-saga"){
+    const sg = DB.sagas[id]; if(!sg) return;
+    const lect = {};
+    sg.tomes.forEach(t => { if(DB.lectures[t.i]) lect[t.i] = DB.lectures[t.i]; });
+    corbeille = { type:"saga", val:JSON.parse(JSON.stringify(sg)), lect };
+    sg.tomes.forEach(t => { delete DB.lectures[t.i]; salirLect(t.i); });
+    delete DB.sagas[sg.id];
+    sale.suppr.add(String(sg.id)); sale.sagas.delete(String(sg.id)); sauver();
+    state.fiche = null; render(); toast("Saga retirée", "annuler"); return;
+  }
+  if(a === "annuler"){
+    if(!corbeille) return;
+    if(corbeille.type === "saga"){
+      DB.sagas[corbeille.val.id] = corbeille.val;
+      Object.keys(corbeille.lect).forEach(k => { DB.lectures[k] = corbeille.lect[k]; salirLect(k); });
+      sale.suppr.delete(String(corbeille.val.id));
+      sauverSaga(corbeille.val);
+    }else if(corbeille.type === "lecture"){
+      const tm = tomeDe(corbeille.tomeId);
+      if(tm){ const l = lects(tm).slice(); l.splice(corbeille.idx, 0, corbeille.val); poserLectures(tm, l); }
+    }else if(corbeille.type === "tome"){
+      const sg = DB.sagas[corbeille.sagaId];
+      if(sg){ sg.tomes.push(corbeille.val); sg.tomes.sort((a, b) => (a.n || 0) - (b.n || 0)); sauverSaga(sg); }
+    }
+    corbeille = null; fermerToast(); render(); return;
+  }
+
+  /* --- edition d'un tome --- */
+  if(a === "edit-tome"){ state.editTome = i; render(); return; }
+  if(a === "tg-hs"){
+    const tm = tomeDe(state.editTome); if(!tm) return;
+    tm.hs = tm.hs ? 0 : 1; sauverSaga(sagaDe(tm.i)); render(); return;
+  }
+  if(a === "edit-tome-ok"){
+    const tm = tomeDe(state.editTome); if(!tm) return;
+    const n = Number(($("#et-n") || {}).value);
+    const p = Number(($("#et-pages") || {}).value);
+    const d = (($("#et-d") || {}).value || "").trim();
+    if(n > 0) tm.n = n;
+    /* Une valeur corrigee a la main est marquee comme telle et ne sera
+       plus jamais reecrite par une mise a jour automatique.            */
+    if(p > 0 && p !== tm.pages){ tm.pages = p; tm.pagesManuel = true; }
+    tm.d = d || null;
+    const sg = sagaDe(tm.i);
+    if(sg){ sg.tomes.sort((a, b) => (a.n || 0) - (b.n || 0)); sauverSaga(sg); }
+    fermerTout(); render(); toast("Enregistré"); return;
+  }
+  if(a === "suppr-tome"){
+    const tm = tomeDe(state.editTome); const sg = sagaDe(state.editTome);
+    if(!tm || !sg) return;
+    if(sg.tomes.length <= 1){ toast("Retirer de la bibliothèque"); return; }
+    corbeille = { type:"tome", sagaId:sg.id, val:JSON.parse(JSON.stringify(tm)) };
+    sg.tomes = sg.tomes.filter(x => x.i !== tm.i);
+    delete DB.lectures[tm.i]; salirLect(tm.i);
+    sauverSaga(sg); fermerTout(); render(); toast("Tome retiré", "annuler"); return;
+  }
+
+  /* --- notes --- */
+  if(a === "note-ouvrir"){
+    const k = cible.dataset.k, p = Number(cible.dataset.p) || 1;
+    const e = entrees(k).filter(x => x.p === p).pop();
+    const sg = k.startsWith("sg:") ? DB.sagas[k.slice(3)] : null;
+    const tm = k.startsWith("tm:") ? tomeDe(k.slice(3)) : null;
+    state.note = { k, p, n: e ? e.n : 0, t: e ? e.t : "", neuve:false, titre:(sg ? sg.titre : tm ? tm.t : "") };
+    render(); return;
+  }
+  if(a === "note-set"){
+    if(!state.note) return;
+    const n = Number(cible.dataset.n);
+    const ta = $("#note-t"); if(ta) state.note.t = ta.value;
+    state.note.n = state.note.n === n ? 0 : n;
+    render(); return;
+  }
+  if(a === "note-ok"){
+    if(!state.note) return;
+    const ta = $("#note-t");
+    ecrireNote(state.note.k, state.note.n, ta ? ta.value : state.note.t, state.note.p, state.note.neuve);
+    fermerTout(); render(); toast("Enregistré"); return;
+  }
+  if(a === "note-neuve"){
+    if(!state.note) return;
+    const ta = $("#note-t"); if(ta) state.note.t = ta.value;
+    state.note.neuve = true; render(); return;
+  }
+  if(a === "note-suppr"){
+    if(!state.note) return;
+    retirerNote(state.note.k); fermerTout(); render(); toast("Note retirée"); return;
+  }
+
+  /* --- agenda --- */
+  if(a === "verifier"){ await verifierSagas(); return; }
+  if(a === "verif-add"){
+    const x = (state.verif || [])[Number(cible.dataset.idx)];
+    if(!x) return;
+    ajouterTome(x.sg, x.v);
+    state.verif = state.verif.filter(y => y !== x);
+    render(); toast("Ajouté"); return;
+  }
+
+  /* --- reglages --- */
+  if(a === "theme"){ poserTheme(id); DB.settings.theme = id; sauver(); render(); return; }
+  if(a === "langue"){ DB.settings.langue = id; sauver(); render(); return; }
+  if(a === "fenetre"){ DB.settings.fenetre = Number(id); sauver(); render(); return; }
+  if(a === "tg"){
+    const k = cible.dataset.k;
+    DB.settings[k] = !DB.settings[k]; sauver(); render(); return;
+  }
+  if(a === "export-json"){ exporterJSON(); return; }
+  if(a === "export-csv"){ exporterCSV(); return; }
+  if(a === "import-json"){ importerFichier(); return; }
+  if(a === "purger"){
+    if(!confirm("Effacer la totalité de tes données locales ? Cette action est sans retour.")) return;
+    await IDB.vider();
+    DB = JSON.parse(JSON.stringify(DEFAULTS));
+    DB.meta.vue = VERSION; DB.settings.theme = themeActuel();
+    state.fiche = null; fermerTout(); render(); toast("Enregistré"); return;
+  }
+  if(a === "gd-relier"){
+    const g = $("#s-gid"); if(g && g.value.trim()){ DB.settings.gid = g.value.trim(); sauver(); }
+    try{ await gdEnvoyer(true); await gdRetenirCompte(); render(); toast("Sauvegarde déposée"); }
+    catch(e){ toast("Drive : " + ((e && e.message) || e)); }
+    return;
+  }
+  if(a === "gd-envoyer"){
+    try{ const n = await gdEnvoyer(true); render(); toast(n ? "Sauvegarde déposée · " + octets(n) : "Rien à sauvegarder"); }
+    catch(e){ toast("Drive : " + ((e && e.message) || e)); }
+    return;
+  }
+  if(a === "gd-recuperer"){
+    try{
+      const d = await gdRecuperer(true);
+      const r = fusionner(d);
+      toast("Sauvegarde récupérée · " + r.ns + " sagas, " + r.nl + " lectures");
+    }catch(e){ toast("Drive : " + ((e && e.message) || e)); }
+    return;
+  }
+  if(a === "gd-delier"){ gdDeconnecter(); render(); return; }
+});
+
+/* --- saisie de page : on ecrit a la volee, sans redessiner a chaque
+   frappe, sinon le champ perdrait le focus au premier chiffre. --- */
+document.addEventListener("input", ev => {
+  const el = ev.target;
+  if(el.dataset && el.dataset.act === "page"){
+    clearTimeout(el._t);
+    el._t = setTimeout(() => {
+      const tm = tomeDe(el.dataset.i);
+      if(!tm) return;
+      poserPage(tm, Number(el.value) || 0);
+      /* Si la saisie a fait franchir le total, le tome vient d'etre termine :
+         il faut redessiner, sinon l'ecran continue d'afficher un champ de
+         page pour une lecture qui n'existe plus.                          */
+      if(!enCours(tm)) render(); else majBarres(el, tm);
+    }, 400);
+    return;
+  }
+  if(el.id === "q"){
+    state.q = el.value;
+    clearTimeout(el._t);
+    el._t = setTimeout(lancerRecherche, 420);
+  }
+  if(el.id === "s-gb"){ DB.settings.gbkey = el.value.trim(); sauver(); }
+  if(el.id === "s-gid"){ DB.settings.gid = el.value.trim(); sauver(); }
+});
+/* Mise a jour ciblee : la barre et le total suivent la saisie sans que le
+   champ soit reconstruit. Le reste de l'ecran attend le prochain rendu. */
+function majBarres(el, tm){
+  const carte = el.closest(".card") || el.closest(".tome");
+  if(!carte) return;
+  const c = enCours(tm);
+  const page = c ? (c.page || 0) : 0;
+  const b = carte.querySelector(".bar i");
+  if(b && tm.pages) b.style.width = clamp(Math.round(page / tm.pages * 100), 0, 100) + "%";
+  const m = carte.querySelector(".barmeta span");
+  if(m && tm.pages) m.textContent = "p. " + page + " / " + tm.pages;
+}
+document.addEventListener("keydown", ev => {
+  if(ev.key === "Escape"){
+    if(state.note || state.apercu || state.rattache || state.editTome){ fermerTout(); render(); }
+    else if(state.fiche){ state.fiche = null; render(); }
+    else if(state.cherche){ state.cherche = false; render(); }
+  }
+  if(ev.key === "Enter" && ev.target.id === "q"){ ev.preventDefault(); lancerRecherche(); }
+});
+
+async function lancerRecherche(){
+  const q = (state.q || "").trim();
+  if(q.length < 2){ state.res = null; render(); return; }
+  state.charge = true; render();
+  try{ state.res = await chercher(q); }
+  catch(e){ state.res = /quota/.test(String(e && e.message)) ? "quota" : []; }
+  state.charge = false; render();
+}
+/* Reverification : on relance la recherche sur chaque saga suivie et on
+   signale les volumes que la saga ne contient pas. Rien n'est ajoute
+   sans decision : une API ne sait pas ce qui appartient a une serie.   */
+async function verifierSagas(){
+  const sagas = Object.values(DB.sagas).filter(sg => !sg.archive && sg.tomes.length);
+  state.charge = true; state.verif = null; render();
+  const trouves = [];
+  for(const sg of sagas.slice(0, 25)){
+    try{
+      const l = await chercherSaga(sg);
+      const connus = new Set(sg.tomes.map(t => t.i));
+      const titres = new Set(sg.tomes.map(t => t.t.toLowerCase()));
+      l.forEach(v => {
+        if(connus.has(v.i) || titres.has(v.t.toLowerCase())) return;
+        if(!v.t.toLowerCase().includes(sg.titre.toLowerCase().slice(0, 12))) return;
+        trouves.push({ sg, v });
+      });
+    }catch(e){ /* une saga qui echoue ne doit pas arreter les autres */ }
+  }
+  state.verif = trouves;
+  state.charge = false;
+  DB.meta.verif = Date.now(); sauver(true);
+  render();
+}
+
+/* ============================================================
+   DEMARRAGE
+   ============================================================ */
+async function demarrer(){
+  poserTheme(localStorage.getItem("mp.theme") || "sombre");
+  try{
+    await IDB.ouvrir();
+    const k = await IDB.tout();
+    DB = assembler(k);
+  }catch(e){
+    document.getElementById("view").innerHTML =
+      '<div class="vide"><b>Ce navigateur refuse d’ouvrir la base locale. C’est le cas en navigation privée sur certains navigateurs.</b>' + esc((e && e.message) || e) + '</div>';
+    return;
+  }
+  pret = true;
+  poserTheme(DB.settings.theme || "sombre");
+  try{ localStorage.setItem("mp.theme", DB.settings.theme || "sombre"); }catch(e){}
+  if(DB.meta.vue !== VERSION){
+    if(!Object.keys(DB.sagas).length && !DB.meta.vue){ DB.meta.vue = VERSION; sauver(true); }
+    else{
+      state.neuf = true;
+      setTimeout(() => toast("Marge-page est passée en v" + VERSION), 1400);
+    }
+  }
+  await mesurerQuota();
+  render();
+  if(gdConnecte() && DB.settings.gdAuto) setTimeout(gdAuto, 4000);
+}
+/* Ecriture immediate quand l'onglet passe en arriere-plan ou se ferme :
+   la file de 150 ms ne doit jamais emporter une modification.          */
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "hidden"){ ecouler(); gdAuto(); }
+});
+window.addEventListener("pagehide", ecouler);
+window.couvSuivante = couvSuivante;
+demarrer();
+</script>
+</body>
+</html>
