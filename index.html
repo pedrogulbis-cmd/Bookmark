@@ -369,8 +369,15 @@ label.lb{display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;le
 const GID_SITE   = "942982956273-aoev8hbkpb1oaagb9l10fe4id8hr6pp1.apps.googleusercontent.com";
 const CLE_GBOOKS = "AIzaSyAceFrguRaNOasVKXKf1RidRDX0Vld_KUg";
 
-const API_GB  = "https://www.googleapis.com/books/v1";
+const API_OL   = "https://openlibrary.org";
+const API_GB   = "https://www.googleapis.com/books/v1";
 const API_COUV = "https://covers.openlibrary.org/b/isbn/";
+const API_COUV_ID = "https://covers.openlibrary.org/b/id/";
+/* Google Books n'est plus la source principale : trop de 503, une cle a
+   entretenir, et aucune notion de saga. Il reste en secours, appele
+   uniquement quand Open Library ne rend rien ou echoue. Mettre a false
+   pour le couper entierement.                                          */
+const GB_SECOURS = true;
 
 /* ---------- version de l'application ----------
    VERSION : ce que tu lis dans l'entete et dans les sauvegardes.
@@ -378,9 +385,19 @@ const API_COUV = "https://covers.openlibrary.org/b/isbn/";
              format change et qu'une migration est necessaire.
    Pour publier : incremente VERSION et ajoute une entree en tete de
    JOURNAL. Rien d'autre a toucher.                                     */
-const VERSION = "0.1.4";
+const VERSION = "0.2.0";
 const SCHEMA  = 1;
 const JOURNAL = [
+  { v:"0.2.0", d:"2026-08-31", t:"Open Library en source principale", l:[
+    "Open Library remplace Google Books : gratuite, sans clé, sans les 503 à répétition.",
+    "Elle connaît les séries : une saga trouvée porte son nom et le numéro de tome, au lieu d'être devinée à la main.",
+    "Filtrage par langue réel : une recherche en français exclut les résultats sans édition française.",
+    "La recherche donne un nombre de pages approché, médiane des éditions, annoncé avec un tilde. Le compte exact est récupéré sur la fiche d'édition au moment de l'ajout, ainsi que le résumé.",
+    "Google Books reste en secours automatique quand Open Library ne rend rien ou tombe. Passer GB_SECOURS à false le coupe entièrement.",
+    "Délai de frappe porté à 500 ms et une requête par seconde au maximum : c'est le plafond annoncé par Open Library.",
+    "La bibliothèque affiche le statut avant le tome, sans qu'il faille ouvrir la fiche.",
+    "La fiche affiche l'année de parution, ou l'intervalle pour une saga, et met en avant le prochain tome annoncé avec sa date."
+  ]},
   { v:"0.1.4", d:"2026-08-31", t:"On peut taper un mot entier", l:[
     "Le champ de recherche perdait le focus à chaque frappe : le rendu le reconstruisait. Le focus et la position du curseur sont maintenant rendus au champ, comme l'était déjà le défilement.",
     "Les résultats précédents restent affichés pendant la recherche suivante, au lieu de laisser l'écran vide entre deux frappes.",
@@ -497,7 +514,12 @@ const DICO = {
   "tome inédit repéré":"new volume spotted",
   "tomes inédits repérés":"new volumes spotted",
   "Aucun tome inédit":"No new volume",
-  "Les métadonnées viennent de Google Books, les couvertures d’Open Library.":"Metadata comes from Google Books, covers from Open Library.",
+  "Les métadonnées viennent d’Open Library, avec Google Books en secours.":"Metadata comes from Open Library, with Google Books as a fallback.",
+  "Langue des livres":"Book language",
+  "Privilégie les éditions dans cette langue à la recherche. Sans rapport avec la langue de l’application.":"Prefers editions in this language when searching. Unrelated to the application language.",
+  "Nombre de pages approché, médiane des éditions. Le compte exact est récupéré à l’ajout.":"Approximate page count, the median across editions. The exact count is fetched when you add the book.",
+  "Open Library limite à une requête par seconde. Attends un instant.":"Open Library allows one request per second. Wait a moment.",
+  "Google":"Google", "Toutes":"All",
   "Bookmark relance la recherche sur tes sagas suivies et signale les tomes qu’elle ne connaît pas. Rien n’est ajouté sans toi.":"Bookmark re-runs the search on the series you follow and flags volumes it does not know. Nothing is added without you.",
   "Ajouter un tome":"Add a volume",
   "Effacer la totalité de tes données locales ? Cette action est sans retour.":"Erase all your local data? There is no way back.",
@@ -604,8 +626,12 @@ const REGLES = [
   [/^Sauvegarde déposée · (.+)$/, (m, x) => "Backup uploaded · " + x],
   [/^Drive : (.+)$/,            (m, x) => "Drive: " + x],
   [/^Fichier illisible : (.+)$/, (m, x) => "Unreadable file: " + x],
-  [/^Bookmark v(.+) · métadonnées Google Books, couvertures Open Library$/,
-                                (m, v) => "Bookmark v" + v + " · metadata from Google Books, covers from Open Library"]
+  [/^Bookmark v(.+) · Open Library, Google Books en secours$/,
+                                (m, v) => "Bookmark v" + v + " · Open Library, Google Books as fallback"],
+  [/^~(\d+) pages$/,            (m, n) => "~" + n + " pages"],
+  [/^Parution prévue le (.+)$/, (m, d) => "Due on " + d],
+  [/^Parution prévue en (\d+)$/, (m, a) => "Due in " + a],
+  [/^(.+) · tome (\d+)$/,       (m, t, n) => t + " · volume " + n]
 ];
 
 function traduireTexte(t){
@@ -699,7 +725,7 @@ const DEFAULTS = {
   version:SCHEMA, sagas:{}, lectures:{}, rythme:{}, notes:{},
   settings:{
     theme:"sombre", langue:"en", tri:"activite", filtre:"all",
-    hs:false, fenetre:60, pays:"FR", gbkey:"", gid:"",
+    hs:false, fenetre:60, pays:"FR", langLivres:"fr", gbkey:"", gid:"",
     gdAuto:true, gdFichier:"", gdDossier:"", gdMail:"", gdNom:"Bookmark"
   },
   meta:{ created:Date.now(), vue:null, modifie:0, cloud:0, cloudErr:null, exporte:0, verif:0 }
@@ -859,6 +885,7 @@ function normVol(v){
   const img = i.imageLinks || {};
   return {
     i: "gb_" + v.id,
+    src: "gb",
     t: i.title || "Sans titre",
     stitre: i.subtitle || "",
     auteurs: i.authors || [],
@@ -885,6 +912,9 @@ function nettoyerCouv(u){
 function couvertures(tm){
   const l = [];
   if(tm.couv) l.push(tm.couv);
+  /* L'identifiant de couverture d'Open Library designe l'edition exacte,
+     la recherche par ISBN seulement un livre qui lui ressemble.        */
+  if(tm.couvId) l.push(API_COUV_ID + tm.couvId + "-L.jpg?default=false");
   if(tm.isbn13) l.push(API_COUV + tm.isbn13 + "-L.jpg?default=false");
   if(tm.isbn10) l.push(API_COUV + tm.isbn10 + "-L.jpg?default=false");
   if(tm.gcouv){ l.push(tm.gcouv); l.push(tm.gcouv.replace(/([?&])zoom=\d/, "$1zoom=1")); }
@@ -921,14 +951,16 @@ const NOM_STATUT = { a_lire:"À lire", en_cours:"En cours", lu:"Lu", abandonne:"
 function nouvelleSaga(vol, statut){
   const sg = {
     id: uid("sg"),
-    titre: vol.t,
+    /* Open Library connait les series : quand elle en nomme une, c'est elle
+       qui titre la saga, et le livre devient son tome numerote.        */
+    titre: vol.serie || vol.t,
     auteurs: vol.auteurs.slice(),
-    type: "unique",
     genres: vol.genres.slice(),
     resume: vol.resume,
     statut: statut || "a_lire",
     favori:false, archive:false, passage:1,
-    tomes: [ nouveauTome(vol, 1) ],
+    type: vol.serie ? "saga" : "unique",
+    tomes: [ nouveauTome(vol, vol.tome || 1) ],
     ajoutee: Date.now(), activite: Date.now(), verif: 0
   };
   DB.sagas[sg.id] = sg;
@@ -941,13 +973,15 @@ function nouveauTome(vol, n){
     pages: vol.pages || null, pagesManuel: false,
     d: vol.d || null, editeur: vol.editeur, langue: vol.langue,
     isbn13: vol.isbn13, isbn10: vol.isbn10,
-    gcouv: vol.gcouv, couv: "", resume: vol.resume,
+    gcouv: vol.gcouv, couv: "", couvId: vol.couvId || 0, resume: vol.resume,
+    src: vol.src || "gb", olEd: vol.olEd || "", olWork: vol.olWork || "",
+    pagesApprox: vol.pagesApprox ? 1 : 0,
     hs: 0, attendu: 0
   };
 }
 function ajouterTome(sg, vol){
   if(sg.tomes.some(t => t.i === vol.i)) return null;
-  const n = sg.tomes.reduce((m, t) => Math.max(m, t.n || 0), 0) + 1;
+  const n = vol.tome || (sg.tomes.reduce((m, t) => Math.max(m, t.n || 0), 0) + 1);
   const tm = nouveauTome(vol, n);
   sg.tomes.push(tm);
   sg.type = "saga";
@@ -1225,6 +1259,137 @@ async function appelGB(params){
   }
   return d;
 }
+/* ============================================================
+   OPEN LIBRARY — source principale
+   Gratuite, sans cle, et surtout : elle connait les series. Le schema
+   Solr expose series_name et series_position, ce que Google n'a pas.
+   Deux limites a connaitre :
+   - un plafond de 1 requete par seconde ; on passerait a 3/s avec un
+     en-tete User-Agent identifiant, mais un navigateur interdit de le
+     definir depuis fetch(). On reste donc a 1/s.
+   - la recherche ne renvoie PAS le nombre de pages de l'edition : le
+     schema des editions ne contient pas number_of_pages. Elle donne
+     number_of_pages_median, une mediane sur toutes les editions. Le
+     compte exact se recupere sur la fiche d'edition, au moment de
+     l'ajout, jamais pour les quarante resultats d'une recherche.
+   ============================================================ */
+const OL_CHAMPS = [
+  "key", "title", "subtitle", "author_name", "author_key", "first_publish_year",
+  "number_of_pages_median", "cover_i", "subject", "language", "edition_count",
+  "series_name", "series_position", "publisher", "isbn",
+  "editions", "editions.key", "editions.title", "editions.subtitle",
+  "editions.publish_date", "editions.publisher", "editions.language",
+  "editions.isbn", "editions.cover_i"
+].join(",");
+
+/* Codes MARC a trois lettres vers les deux lettres qu'on affiche. */
+const OL_LANG = { fre:"fr", fra:"fr", eng:"en", spa:"es", ger:"de", deu:"de", ita:"it",
+                  por:"pt", dut:"nl", nld:"nl", jpn:"ja", chi:"zh", zho:"zh", rus:"ru" };
+const lang2 = c => OL_LANG[String(c || "").toLowerCase()] || String(c || "").slice(0, 2);
+
+/* Un appel a la fois, et jamais deux en moins d'une seconde : c'est le
+   plafond annonce par Open Library, on le respecte plutot que de se
+   faire limiter.                                                       */
+let _ctrlOL = null, _dernierOL = 0;
+async function appelOL(chemin, params){
+  if(_ctrlOL) _ctrlOL.abort();
+  const c = _ctrlOL = new AbortController();
+  const attente = 1100 - (Date.now() - _dernierOL);
+  if(attente > 0) await sleep(attente);
+  if(c.signal.aborted){ const a = new Error("annulé"); a.name = "AbortError"; throw a; }
+  _dernierOL = Date.now();
+  const url = API_OL + chemin + (params ? "?" + new URLSearchParams(params).toString() : "");
+  let r;
+  try{ r = await fetch(url, { signal:c.signal, headers:{ Accept:"application/json" } }); }
+  catch(e){
+    if(e && e.name === "AbortError") throw e;
+    const x = new Error("réseau injoignable"); x.reseau = true; throw x;
+  }
+  if(r.status === 404) return null;
+  if(!r.ok){
+    const e = new Error("Open Library " + r.status);
+    e.status = r.status; e.ol = true;
+    throw e;
+  }
+  return r.json();
+}
+/* Une oeuvre Open Library porte ses editions ; on retient celle que Solr
+   juge la meilleure pour la requete, c'est-a-dire celle qui correspond a
+   la langue demandee quand une langue est demandee.                    */
+function normOL(d){
+  const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
+  const isbns = ed.isbn || d.isbn || [];
+  const i13 = isbns.find(x => String(x).replace(/\D/g, "").length === 13) || "";
+  const i10 = isbns.find(x => String(x).replace(/\D/g, "").length === 10) || "";
+  const an = ed.publish_date ? String(ed.publish_date).match(/\d{4}/) : null;
+  return {
+    i: "ol_" + String(ed.key || d.key).replace(/^\/(books|works)\//, ""),
+    src: "ol",
+    olEd:   String(ed.key || "").replace("/books/", ""),
+    olWork: String(d.key || "").replace("/works/", ""),
+    t: ed.title || d.title || "Sans titre",
+    stitre: ed.subtitle || d.subtitle || "",
+    auteurs: d.author_name || [],
+    /* Mediane sur toutes les editions : approchee, et annoncee comme telle
+       tant que la fiche d'edition n'a pas donne le compte exact.        */
+    pages: d.number_of_pages_median || null,
+    pagesApprox: !!d.number_of_pages_median,
+    d: ed.publish_date ? (an ? an[0] : ed.publish_date) : (d.first_publish_year ? String(d.first_publish_year) : null),
+    editeur: (ed.publisher && ed.publisher[0]) || (d.publisher && d.publisher[0]) || "",
+    langue: lang2((ed.language && ed.language[0]) || (d.language && d.language[0]) || ""),
+    isbn13: String(i13).replace(/\D/g, ""), isbn10: String(i10).replace(/[^\dXx]/g, ""),
+    genres: (d.subject || []).slice(0, 6),
+    resume: "",                       /* absent de la recherche, lu a l'ajout */
+    gcouv: "",
+    couvId: ed.cover_i || d.cover_i || 0,
+    serie: (d.series_name && d.series_name[0]) || "",
+    tome: d.series_position || 0,
+    editions: d.edition_count || 0
+  };
+}
+async function chercherOL(q){
+  q = String(q || "").trim();
+  const chiffres = q.replace(/\D/g, "");
+  const p = { fields:OL_CHAMPS, limit:24 };
+  if(estISBN(q)) p.q = "isbn:" + chiffres;
+  else{
+    p.q = q;
+    /* lang privilegie l'edition dans cette langue sans exclure le reste :
+       on prefere une saga francaise mal etiquetee a aucun resultat.    */
+    p.lang = DB.settings.langLivres === "fr" ? "fr" : "en";
+    if(DB.settings.langLivres && DB.settings.langLivres !== "any")
+      p.q += " language:" + (DB.settings.langLivres === "fr" ? "fre" : "eng");
+  }
+  const d = await appelOL("/search.json", p);
+  if(!d || !d.docs) return [];
+  return d.docs.map(normOL).filter(v => v.t);
+}
+/* Appelee a l'ajout d'un livre, une seule fois : elle va chercher ce que
+   la recherche ne donne pas — le nombre de pages exact et le resume.   */
+async function completerOL(vol){
+  const out = { ...vol };
+  try{
+    if(vol.olEd){
+      const e = await appelOL("/books/" + vol.olEd + ".json");
+      if(e){
+        if(e.number_of_pages){ out.pages = e.number_of_pages; out.pagesApprox = false; }
+        if(e.publish_date) out.d = (String(e.publish_date).match(/\d{4}-\d{2}-\d{2}|\d{4}/) || [e.publish_date])[0];
+        if(e.publishers && e.publishers[0]) out.editeur = e.publishers[0];
+        if(e.covers && e.covers[0]) out.couvId = e.covers[0];
+        const t13 = (e.isbn_13 || [])[0], t10 = (e.isbn_10 || [])[0];
+        if(t13) out.isbn13 = String(t13).replace(/\D/g, "");
+        if(t10) out.isbn10 = String(t10).replace(/[^\dXx]/g, "");
+      }
+    }
+    if(!out.resume && vol.olWork){
+      const w = await appelOL("/works/" + vol.olWork + ".json");
+      const r = w && w.description;
+      if(r) out.resume = strip(typeof r === "string" ? r : (r.value || ""));
+    }
+  }catch(e){ /* un complement qui echoue ne doit pas empecher l'ajout */ }
+  return out;
+}
+
 /* Un ISBN se cherche avec son prefixe, sinon Google le traite comme une
    suite de mots et ne rend rien.                                        */
 const estISBN = q => /^[\d\s-]{10,20}$/.test(q) && q.replace(/\D/g, "").length >= 10;
@@ -1242,17 +1407,40 @@ function dedoublonner(l){
   });
   return [...par.values()];
 }
-async function chercher(q){
+/* Google Books, garde en secours. Aucune restriction de langue : la langue
+   de l'interface n'a rien a voir avec celle des livres qu'on lit.       */
+async function chercherGB(q){
   q = String(q || "").trim();
   const chiffres = q.replace(/\D/g, "");
-  /* Aucune restriction de langue : la langue de l'interface n'a rien a voir
-     avec celle des livres qu'on lit, et langRestrict ecartait sans le dire
-     tout ce qui n'etait pas dans la langue de l'application.             */
   let d = await appelGB({ q: estISBN(q) ? "isbn:" + chiffres : q, maxResults:24, printType:"books" });
   /* Un ISBN absent de l'index Google se rattrape parfois en clair. */
   if(estISBN(q) && (!d || !d.totalItems)) d = await appelGB({ q:chiffres, maxResults:24 });
   if(!d || !d.items) return [];
   return dedoublonner(d.items.map(normVol));
+}
+/* Open Library repond, Google prend le relais si elle ne rend rien ou
+   tombe. Une annulation par la frappe suivante n'enclenche pas le
+   secours : ce n'est pas une panne, c'est qu'on a change d'avis.      */
+async function chercher(q){
+  let l = [], panne = null;
+  try{ l = await chercherOL(q); }
+  catch(e){
+    if(e && e.name === "AbortError") throw e;
+    panne = e;
+  }
+  if(l.length) return l;
+  if(!GB_SECOURS) { if(panne) throw panne; return []; }
+  try{
+    const g = await chercherGB(q);
+    if(g.length) return g;
+  }catch(e){
+    if(e && e.name === "AbortError") throw e;
+    /* Les deux sources sont tombees : on remonte la panne d'Open Library,
+       c'est elle qui porte le service.                                 */
+    throw panne || e;
+  }
+  if(panne) throw panne;
+  return [];
 }
 /* La reverification passe encore par la file : c'est une rafale de requetes
    sur toutes les sagas, le seul endroit ou l'etalement sert a quelque chose. */
@@ -1268,6 +1456,8 @@ function diagnostic(e){
   const m = String((e && e.message) || e);
   const r = (e && e.raison) || "";
   if(e && e.reseau) return "Le réseau est injoignable. Vérifie ta connexion.";
+  if(e && e.ol && e.status === 429) return "Open Library limite à une requête par seconde. Attends un instant.";
+  if(e && e.ol) return "Open Library ne répond pas (" + e.status + "). Google Books a aussi échoué.";
   if(r === "accessNotConfigured" || /has not been used in project|is disabled/i.test(m))
     return "L’API Books n’est pas activée sur ton projet Google Cloud. Cherche « Books API » dans la console et clique sur Activer.";
   if(/referer|referrer/i.test(m))
@@ -1501,17 +1691,22 @@ function carteSaga(sg){
   const sous = [];
   if(sg.auteurs[0]) sous.push("<span>" + esc(sg.auteurs[0]) + "</span>");
   sous.push("<span>" + (sg.tomes.length > 1 ? sg.tomes.length + " tomes" : "tome unique") + "</span>");
-  let ligne;
-  if(cur && pr.pages) ligne = '<span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">p. ' + cur.page + ' / ' + pr.pages + '</span>';
-  else if(pr)         ligne = '<span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">' + (pr.pages ? pr.pages + " pages" : "Pages inconnues") + '</span>';
-  else                ligne = '<span class="code vu">' + NOM_STATUT[sg.statut] + '</span>' + (n ? ' <span class="code etoile">' + fmtNote(n) + '</span>' : "");
+  /* Le statut vient avant le tome : on doit savoir en un coup d'oeil si on
+     est en train de lire, sans ouvrir la fiche.                       */
+  const pastille = '<span class="etat ' +
+    (sg.statut === "lu" ? "fini" : sg.statut === "en_cours" ? "en" : "") + '">' +
+    NOM_STATUT[sg.statut] + '</span>';
+  let ligne = pastille;
+  if(cur && pr.pages) ligne += ' <span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">p. ' + cur.page + ' / ' + pr.pages + '</span>';
+  else if(pr)         ligne += ' <span class="code next">Tome ' + pr.n + '</span> <span class="mono" style="font-size:11.5px;color:var(--gris)">' + (pr.pages ? pr.pages + " pages" : "Pages inconnues") + '</span>';
+  else if(n)          ligne += ' <span class="code etoile">' + fmtNote(n) + '</span>';
   return '<div class="card' + (sg.archive ? " arch" : "") + '" style="display:flex">' +
     '<button class="row" data-act="ouvrir" data-id="' + sg.id + '" style="flex:1;min-width:0">' +
       '<div class="poster">' + (sg.favori ? '<span class="fav"></span>' : "") + imgCouv(t0) + '</div>' +
       '<div class="info">' +
         '<div class="title">' + esc(sg.titre) + '</div>' +
         '<div class="sub">' + sous.join(" · ") + '</div>' +
-        '<div style="margin-top:6px">' + ligne + '</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' + ligne + '</div>' +
         tranche(sg) +
         '<div class="tranchemeta"><span>' + av.lus + ' / ' + av.parus + ' tomes</span>' +
           '<span>' + (av.pagesTotal ? av.pct + " %" : "") + '</span></div>' +
@@ -1559,7 +1754,7 @@ function vueRecherche(){
     '</div></div>';
   if(state.charge && (state.res === null || !state.res.length))
     return h + '<div class="vide">Chargement…</div>';
-  if(state.res === null) return h + '<div class="note" style="margin-top:16px">Les métadonnées viennent de Google Books, les couvertures d’Open Library.</div>';
+  if(state.res === null) return h + '<div class="note" style="margin-top:16px">Les métadonnées viennent d’Open Library, avec Google Books en secours.</div>';
   if(state.err){
     return h + '<div class="vide"><b>Recherche impossible</b>' + esc(state.err) + '</div>' +
       '<button class="btn full" data-act="diag" style="margin-top:4px">Tester la connexion</button>';
@@ -1578,6 +1773,8 @@ function vueRecherche(){
         '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
           (v.d ? '<span class="code">' + esc(String(v.d).slice(0, 4)) + '</span>' : "") +
           (v.pages ? '<span class="code">' + v.pages + ' pages</span>' : '<span class="code" style="color:var(--gris)">Pages inconnues</span>') +
+          (v.serie ? '<span class="code next">' + esc(v.serie) + '</span>' : "") +
+          (v.src === "gb" ? '<span class="code" style="color:var(--gris)">Google</span>' : "") +
           (deja ? '<span class="code vu">Déjà dans ta bibliothèque</span>' : "") +
         '</div>' +
       '</div></button></div>';
@@ -1597,9 +1794,11 @@ function vueApercu(){
         (v.stitre ? '<div class="note" style="margin-top:2px">' + esc(v.stitre) + '</div>' : "") +
         '<div class="sub" style="margin-top:6px">' + esc(v.auteurs.join(", ") || "—") + '</div>' +
         '<div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap">' +
-          (v.pages ? '<span class="code">' + v.pages + ' pages</span>' : '<span class="code">Pages inconnues</span>') +
+          (v.pages ? '<span class="code">' + (v.pagesApprox ? "~" : "") + v.pages + ' pages</span>' : '<span class="code">Pages inconnues</span>') +
           (v.langue ? '<span class="code">' + esc(v.langue.toUpperCase()) + '</span>' : "") +
+          (v.serie ? '<span class="code next">' + esc(v.serie) + (v.tome ? " · tome " + v.tome : "") + '</span>' : "") +
         '</div>' +
+        (v.pagesApprox ? '<div class="note" style="margin-top:7px">Nombre de pages approché, médiane des éditions. Le compte exact est récupéré à l’ajout.</div>' : "") +
         (v.editeur ? '<div class="note" style="margin-top:8px">Éditeur · ' + esc(v.editeur) + '</div>' : "") +
         (v.d ? '<div class="note">' + (String(v.d).slice(0,10) > todayISO() ? "Parution prévue le" : "Paru le") + ' ' + esc(fmtDate(v.d)) + '</div>' : "") +
       '</div>' +
@@ -1680,8 +1879,11 @@ function ligneTome(sg, tm){
   const n = noteDe(cleTome(tm.i));
   const nbL = lects(tm).length;
   const meta = [];
-  meta.push("<span>" + (tm.pages ? tm.pages + " pages" : "Pages inconnues") + "</span>");
-  if(tm.d) meta.push("<span>" + fmtDate(tm.d) + "</span>");
+  meta.push("<span>" + (tm.pages ? (tm.pagesApprox ? "~" + tm.pages + " pages" : tm.pages + " pages") : "Pages inconnues") + "</span>");
+  if(tm.d){
+    const j = String(tm.d).slice(0, 10);
+    meta.push("<span>" + (j > todayISO() ? "Parution prévue le " + fmtDate(j) : fmtDate(tm.d)) + "</span>");
+  }
   if(nbL > 1) meta.push("<span>" + nbL + " lectures</span>");
   let act = "";
   if(cur){
@@ -1727,6 +1929,13 @@ function vueFiche(sg){
   const pr = prochainTome(sg);
   const rest = av.pagesTotal - av.pagesLues;
   const est = rest > 0 ? estimerJours(rest) : null;
+  /* Annees de parution : une seule pour un tome isole, un intervalle pour
+     une saga etalee dans le temps.                                     */
+  const ans = tomesOf(sg).map(t => String(t.d || "").slice(0, 4)).filter(x => /^\d{4}$/.test(x)).sort();
+  const annees = !ans.length ? "" : (ans[0] === ans[ans.length - 1] ? ans[0] : ans[0] + "–" + ans[ans.length - 1]);
+  /* Le prochain tome annonce, s'il n'est pas encore paru. */
+  const aVenir = (sg.tomes || []).map(t => ({ t, d:String(t.d || "").slice(0, 10) }))
+    .filter(x => x.d > todayISO()).sort((a, b) => a.d.localeCompare(b.d))[0];
   let h = '<div class="sheet"><div class="sheet-in">' +
     '<div class="sheet-top"><div class="sheet-top-in">' +
       '<button class="iconbtn" data-act="fermer-fiche" aria-label="Retour">' + svg("back", 18) + '</button>' +
@@ -1743,6 +1952,7 @@ function vueFiche(sg){
         '<span class="etat ' + (sg.statut === "lu" ? "fini" : sg.statut === "en_cours" ? "en" : "") + '">' + NOM_STATUT[sg.statut] + '</span>' +
         '<span class="code">' + (sg.tomes.length > 1 ? sg.tomes.length + " tomes" : "tome unique") + '</span>' +
         (av.pagesTotal ? '<span class="code">' + nb(av.pagesTotal) + ' pages</span>' : "") +
+        (annees ? '<span class="code">' + annees + '</span>' : "") +
         (passage(sg) > 1 ? '<span class="code next">' + rangLecture(passage(sg)) + '</span>' : "") +
       '</div>' +
     '</div></div>';
@@ -1756,6 +1966,15 @@ function vueFiche(sg){
       '</div>';
   }
 
+  if(aVenir){
+    h += '<div class="bandeau" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px">' +
+      '<span class="code next">À paraître</span>' +
+      '<div style="flex:1;min-width:0"><div class="tt" style="font-family:Archivo;font-weight:600;font-size:14px">' +
+        esc(aVenir.t.t) + '</div>' +
+      '<div class="meta" style="font-family:\'IBM Plex Mono\',monospace;font-size:10.5px;color:var(--gris);margin-top:3px">' +
+        (aVenir.d.length === 10 ? "Parution prévue le " + fmtDate(aVenir.d) : "Parution prévue en " + aVenir.d.slice(0, 4)) +
+      '</div></div></div></div>';
+  }
   h += '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:14px">';
   if(pr && !enCours(pr)) h += '<button class="btn pri" data-act="commencer" data-i="' + esc(pr.i) + '">Commencer</button>';
   if(av.parus && av.lus >= av.parus) h += '<button class="btn ok" data-act="relire-saga" data-id="' + sg.id + '">Relire</button>';
@@ -2099,6 +2318,10 @@ function vueReglages(){
       '<button class="chip' + (st.langue === "fr" ? " on" : "") + '" data-act="langue" data-id="fr">FR</button>' +
       '<button class="chip' + (st.langue === "en" ? " on" : "") + '" data-act="langue" data-id="en">EN</button>' +
     '</div></div>' +
+    '<div class="lig"><div class="l">Langue des livres<div class="note">Privilégie les éditions dans cette langue à la recherche. Sans rapport avec la langue de l’application.</div></div><div class="chips">' +
+      [["fr","FR"],["en","EN"],["any","Toutes"]].map(x => '<button class="chip' +
+        ((st.langLivres || "fr") === x[0] ? " on" : "") + '" data-act="langlivres" data-id="' + x[0] + '">' + x[1] + '</button>').join("") +
+    '</div></div>' +
     '<div class="lig"><div class="l">Compter les hors-séries<div class="note">Nouvelles, préquelles et compagnons entrent alors dans la progression des sagas.</div></div>' +
       '<button class="tg' + (st.hs ? " on" : "") + '" data-act="tg" data-k="hs" role="switch" aria-checked="' + !!st.hs + '"></button></div>' +
     '<div class="lig"><div class="l">Fenêtre de calcul du rythme</div><div class="chips">' +
@@ -2150,7 +2373,7 @@ function vueReglages(){
       '<ul>' + c.l.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></div>').join("") + '</div>';
 
   h += '<p class="note" style="text-align:center;margin:22px 0 6px">Bookmark v' + VERSION +
-    ' · métadonnées Google Books, couvertures Open Library</p>';
+    ' · Open Library, Google Books en secours</p>';
   return h;
 }
 
@@ -2481,7 +2704,10 @@ document.addEventListener("click", async ev => {
     state.apercu = v; render(); return;
   }
   if(a === "creer-saga"){
-    const v = state.apercu; if(!v) return;
+    let v = state.apercu; if(!v) return;
+    /* Le compte de pages exact et le resume ne sont pas dans la recherche :
+       on les va chercher ici, une fois, pour ce livre seulement.       */
+    if(v.src === "ol"){ state.charge = true; render(); v = await completerOL(v); state.charge = false; }
     const sg = nouvelleSaga(v, "a_lire");
     fermerTout(); state.cherche = false; state.q = ""; state.res = null; state.cible = null;
     state.fiche = sg.id; state.animer = true;
@@ -2489,8 +2715,9 @@ document.addEventListener("click", async ev => {
   }
   if(a === "ouvrir-rattacher"){ state.rattache = state.apercu; state.apercu = null; render(); return; }
   if(a === "rattacher"){
-    const v = state.rattache || state.apercu, sg = DB.sagas[id];
+    let v = state.rattache || state.apercu; const sg = DB.sagas[id];
     if(!v || !sg) return;
+    if(v.src === "ol"){ state.charge = true; render(); v = await completerOL(v); state.charge = false; }
     const tm = ajouterTome(sg, v);
     fermerTout(); state.cherche = false; state.q = ""; state.res = null; state.cible = null;
     state.fiche = sg.id; state.animer = true;
@@ -2650,6 +2877,7 @@ document.addEventListener("click", async ev => {
   /* --- reglages --- */
   if(a === "theme"){ poserTheme(id); DB.settings.theme = id; sauver(); render(); return; }
   if(a === "langue"){ DB.settings.langue = id; sauver(); render(); return; }
+  if(a === "langlivres"){ DB.settings.langLivres = id; sauver(); render(); return; }
   if(a === "fenetre"){ DB.settings.fenetre = Number(id); sauver(); render(); return; }
   if(a === "tg"){
     const k = cible.dataset.k;
@@ -2658,10 +2886,18 @@ document.addEventListener("click", async ev => {
   if(a === "diag"){
     state.diag = "…"; render();
     try{
-      const d = await appelGB({ q:"tolkien", maxResults:1, printType:"books" });
-      state.diag = "Google répond correctement · " + (d && d.totalItems ? d.totalItems + " résultats" : "0 résultat") +
-        (cleGB() ? " · clé transmise" : " · sans clé");
-    }catch(e){ state.diag = e && e.name === "AbortError" ? null : diagnostic(e); }
+      const d = await appelOL("/search.json", { q:"tolkien", fields:"key,title", limit:1 });
+      state.diag = "Open Library répond correctement · " + ((d && d.numFound) || 0) + " résultats";
+    }catch(e){
+      if(e && e.name === "AbortError"){ state.diag = null; }
+      else{
+        state.diag = "Open Library : " + diagnostic(e);
+        try{
+          const g = await appelGB({ q:"tolkien", maxResults:1, printType:"books" });
+          state.diag += " — Google Books répond, le secours fonctionne (" + ((g && g.totalItems) || 0) + " résultats)";
+        }catch(e2){ state.diag += " — Google Books échoue aussi : " + diagnostic(e2); }
+      }
+    }
     render();
     if(state.diag) toast(state.diag);
     return;
@@ -2718,7 +2954,7 @@ document.addEventListener("input", ev => {
   if(el.id === "q"){
     state.q = el.value;
     clearTimeout(el._t);
-    el._t = setTimeout(lancerRecherche, 220);
+    el._t = setTimeout(lancerRecherche, 500);
   }
   if(el.id === "s-gb"){ DB.settings.gbkey = el.value.trim(); sauver(); }
   if(el.id === "s-gid"){ DB.settings.gid = el.value.trim(); sauver(); }
