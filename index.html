@@ -4,13 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#12161b">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bookmark">
+<meta name="application-name" content="Bookmark">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Suivi de lectures personnel, hors ligne, donnees locales.">
 <title>Bookmark — suivi de lectures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Bookmark">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312161b'/%3E%3Cpath d='M7 8.5h7.5a2 2 0 0 1 2 2V24a2.6 2.6 0 0 0-2-1.6H7z' fill='%23e9e4da'/%3E%3Cpath d='M25 8.5h-6.5a2 2 0 0 0-2 2V24a2.6 2.6 0 0 1 2-1.6H25z' fill='%2354b3d6'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -385,9 +391,18 @@ const GB_SECOURS = true;
              format change et qu'une migration est necessaire.
    Pour publier : incremente VERSION et ajoute une entree en tete de
    JOURNAL. Rien d'autre a toucher.                                     */
-const VERSION = "0.2.1";
+const VERSION = "0.3.0";
 const SCHEMA  = 1;
 const JOURNAL = [
+  { v:"0.3.0", d:"2026-09-05", t:"Installable sur Android", l:[
+    "Bookmark s'installe sur l'écran d'accueil et s'ouvre en plein écran, sans barre de navigateur.",
+    "Icônes et manifeste sont produits par l'application elle-même : toujours un seul fichier, rien à déposer à côté.",
+    "Icône dessinée au canevas en 192 et 512, plus une version « maskable » que les téléphones rognent en rond sans couper le sigle.",
+    "Un bandeau propose l'installation une fois. Refusé, il ne revient plus ; l'installation reste dans les Réglages.",
+    "L'écran de lancement et la barre système suivent le thème sombre ou clair.",
+    "Marche à suivre distincte pour iPhone, où l'installation passe par le bouton Partager de Safari.",
+    "Sans service worker, il faut du réseau pour charger la page. Tes données, elles, restent locales."
+  ]},
   { v:"0.2.1", d:"2026-08-31", t:"Retrouver ses propres livres", l:[
     "La recherche regarde d'abord ta bibliothèque : tes livres apparaissent dès la première lettre, sans attendre le réseau.",
     "Une édition française porte souvent un titre sans rapport avec l'œuvre — « Keleana » pour « Throne of Glass ». Le titre d'origine est désormais affiché à côté.",
@@ -566,6 +581,34 @@ const DICO = {
   "Pages inconnues":"Page count unknown",
 
   /* reglages */
+  "Installer sur cet appareil":"Install on this device",
+  "Bookmark est installée sur cet appareil.":"Bookmark is installed on this device.",
+  "Installe Bookmark pour l’ouvrir depuis l’écran d’accueil, en plein écran, et la consulter sans réseau.":"Install Bookmark to open it from your home screen, full screen, and use it without a network.",
+  "L’installation n’est pas proposée par ce navigateur":"This browser does not offer installation",
+  "Fonctionne hors ligne":"Works offline",
+  "L’application et les couvertures déjà vues sont conservées. Les recherches, elles, ont besoin du réseau.":"The application and the covers you have already seen are kept. Searches still need a network.",
+  "Actif":"On", "Inactif":"Off",
+  "Nouvelle version prête · recharge pour l’appliquer":"New version ready · reload to apply it",
+  "Appliquer la nouvelle version":"Apply the new version",
+  "Application":"Application",
+  "Installer l’application":"Install the app",
+  "Installer sur cet appareil":"Install on this device",
+  "Installer Bookmark":"Install Bookmark",
+  "Installer":"Install",
+  "S’ouvre en plein écran, sans barre de navigateur.":"Opens full screen, without a browser bar.",
+  "Partager, puis « Sur l’écran d’accueil ».":"Share, then “Add to Home Screen”.",
+  "Sur iPhone : Partager, puis « Sur l’écran d’accueil »":"On iPhone: Share, then “Add to Home Screen”",
+  "L’installation n’est pas proposée par ce navigateur":"This browser does not offer installation",
+  "Installe Bookmark pour l’ouvrir depuis l’écran d’accueil, en plein écran, sans barre de navigateur.":"Install Bookmark to open it from your home screen, full screen, without a browser bar.",
+  "Sur iPhone, l’installation passe par Safari : bouton Partager, puis « Sur l’écran d’accueil ».":"On iPhone, installation goes through Safari: the Share button, then “Add to Home Screen”.",
+  "L’installation n’est pas proposée pour l’instant. Sur Android, elle apparaît après quelques secondes d’utilisation, dans le menu de Chrome ou ici même.":"Installation is not being offered right now. On Android it appears after a few seconds of use, in the Chrome menu or right here.",
+  "Tes données restent sur l’appareil. Le réseau reste nécessaire pour charger la page et chercher des livres.":"Your data stays on the device. The network is still needed to load the page and search for books.",
+  "Installe Bookmark sur ton écran d’accueil : elle s’ouvre en plein écran, sans barre de navigateur.":"Install Bookmark on your home screen: it opens full screen, without a browser bar.",
+  "Bookmark est installée sur cet appareil.":"Bookmark is installed on this device.",
+  "Bookmark est installée":"Bookmark is installed",
+  "Installation annulée":"Installation cancelled",
+  "Ton navigateur ne propose pas l’installation pour l’instant. Sur Android, ouvre le menu de Chrome et choisis « Ajouter à l’écran d’accueil ». Sur iPhone, utilise le bouton Partager de Safari puis « Sur l’écran d’accueil ».":"Your browser is not offering installation right now. On Android, open the Chrome menu and choose “Add to Home screen”. On iPhone, use Safari’s Share button then “Add to Home Screen”.",
+  "Tes données restent sur l’appareil. Une connexion reste nécessaire pour charger la page et pour chercher des livres.":"Your data stays on the device. A connection is still needed to load the page and to search for books.",
   "Affichage":"Display", "Thème":"Theme", "Sombre":"Dark", "Clair":"Light",
   "Langue de l’application":"Application language",
   "Compter les hors-séries":"Count companion volumes",
@@ -745,7 +788,7 @@ const DEFAULTS = {
     hs:false, fenetre:60, pays:"FR", langLivres:"any", langStricte:false, gbkey:"", gid:"",
     gdAuto:true, gdFichier:"", gdDossier:"", gdMail:"", gdNom:"Bookmark"
   },
-  meta:{ created:Date.now(), vue:null, modifie:0, cloud:0, cloudErr:null, exporte:0, verif:0 }
+  meta:{ created:Date.now(), vue:null, modifie:0, cloud:0, cloudErr:null, exporte:0, verif:0, installe:0, installRefus:0 }
 };
 let DB = JSON.parse(JSON.stringify(DEFAULTS));
 let pret = false;
@@ -1771,13 +1814,32 @@ function carteSaga(sg){
     '</div>' +
   '</div>';
 }
+/* Le bandeau d'installation : propose une fois, se retire si on le refuse,
+   et l'installation reste ensuite accessible dans les Réglages.       */
+function bandeauInstall(){
+  if(!installProposable()) return "";
+  return '<div class="card" style="margin-top:12px;padding:12px;display:flex;gap:11px;align-items:center">' +
+    '<div style="flex:1;min-width:0">' +
+      '<div style="font-family:Archivo;font-weight:600;font-size:14px">Installer Bookmark</div>' +
+      '<div class="note" style="margin-top:2px">' +
+        (surIOS() && !PWA.invite ? 'Partager, puis « Sur l’écran d’accueil ».'
+                                 : 'S’ouvre en plein écran, sans barre de navigateur.') + '</div>' +
+    '</div>' +
+    (PWA.invite ? '<button class="btn sm pri" data-act="installer">Installer</button>' : "") +
+    '<button class="op" data-act="install-non" aria-label="Fermer">' + svg("x", 15) + '</button>' +
+  '</div>';
+}
 function vueBiblio(){
+  /* Le bandeau passe avant l'état vide : sinon quelqu'un qui vient
+     d'arriver, et qui est justement le plus susceptible d'installer,
+     ne verrait jamais la proposition.                              */
   if(!Object.keys(DB.sagas).length){
-    return '<div class="vide"><b>Ta bibliothèque est vide</b>Cherche un titre avec la loupe, en haut à droite.</div>';
+    return bandeauInstall() +
+      '<div class="vide"><b>Ta bibliothèque est vide</b>Cherche un titre avec la loupe, en haut à droite.</div>';
   }
   const l = listeSagas();
   const vus = l.slice(0, state.max);
-  let h = '<div class="chips" style="margin-top:12px">' +
+  let h = bandeauInstall() + '<div class="chips" style="margin-top:12px">' +
     FILTRES.map(f => '<button class="chip' + ((DB.settings.filtre || "all") === f.id ? " on" : "") +
       '" data-act="filtre" data-id="' + f.id + '">' + f.l + '</button>').join("") + '</div>';
   h += '<div class="chips" style="margin-bottom:12px">' +
@@ -2411,6 +2473,18 @@ function vueReglages(){
       [30, 60, 90].map(n => '<button class="chip' + (st.fenetre === n ? " on" : "") + '" data-act="fenetre" data-id="' + n + '">' + n + ' j</button>').join("") +
     '</div></div></div>';
 
+  h += '<div class="eyebrow">Application</div><div class="set">' +
+    (modeApplication() || PWA.installee
+      ? '<div class="note" style="color:var(--vu)">Bookmark est installée sur cet appareil.</div>'
+      : PWA.invite
+        ? '<div class="note">Installe Bookmark pour l’ouvrir depuis l’écran d’accueil, en plein écran, sans barre de navigateur.</div>' +
+          '<button class="btn pri full" data-act="installer" style="margin-top:10px">Installer sur cet appareil</button>'
+        : surIOS()
+          ? '<div class="note">Sur iPhone, l’installation passe par Safari : bouton Partager, puis « Sur l’écran d’accueil ».</div>'
+          : '<div class="note">L’installation n’est pas proposée pour l’instant. Sur Android, elle apparaît après quelques secondes d’utilisation, dans le menu de Chrome ou ici même.</div>') +
+    '<div class="note" style="margin-top:8px">Tes données restent sur l’appareil. Le réseau reste nécessaire pour charger la page et chercher des livres.</div>' +
+  '</div>';
+
   h += '<div class="eyebrow">Cloud</div><div class="set">' +
     '<div class="note">' + esc(et.txt) + '</div>' +
     (st.gdMail ? '<div class="note" style="margin-top:5px">Compte relié · ' + esc(st.gdMail) + '</div>' : "") +
@@ -2742,6 +2816,9 @@ function poserTheme(t){
   document.documentElement.setAttribute("data-theme", t === "clair" ? "clair" : "sombre");
   const m = document.querySelector('meta[name="theme-color"]');
   if(m) m.setAttribute("content", t === "clair" ? "#f5f2ec" : "#12161b");
+  /* L'écran de lancement et la barre système de l'application installée
+     suivent le thème : le manifeste est refait à chaque bascule.     */
+  if(pret) majManifeste();
 }
 
 /* ============================================================
@@ -3009,6 +3086,8 @@ document.addEventListener("click", async ev => {
     if(state.diag) toast(state.diag);
     return;
   }
+  if(a === "installer"){ await installer(); return; }
+  if(a === "install-non"){ DB.meta.installRefus = Date.now(); sauver(true); render(); return; }
   if(a === "export-json"){ exporterJSON(); return; }
   if(a === "export-csv"){ exporterCSV(); return; }
   if(a === "import-json"){ importerFichier(); return; }
@@ -3149,6 +3228,155 @@ async function verifierSagas(){
 }
 
 /* ============================================================
+   INSTALLATION SUR L'ÉCRAN D'ACCUEIL
+   Icônes dessinées au canevas et manifeste construit ici même, publié en
+   blob: : rien à déposer à côté, l'application reste d'un seul tenant.
+   Chrome a assoupli ses critères et n'exige plus de service worker pour
+   proposer l'installation — ce qui tombe bien, un service worker doit
+   être un fichier .js de même origine et une URL blob: est refusée.
+   Contrepartie assumée : pas de coquille en cache, donc il faut du réseau
+   pour charger la page. Les données, elles, restent locales.
+   ============================================================ */
+const PWA = { invite:null, installee:false };
+
+/* Le sigle de l'en-tête : deux pages ouvertes, la gauche crème et la
+   droite bleue. Path2D lit directement les courbes SVG, ce qui évite de
+   les réécrire en appels de canevas.                                  */
+const SIGLE_G = "M7 8.5h7.5a2 2 0 0 1 2 2V24a2.6 2.6 0 0 0-2-1.6H7z";
+const SIGLE_D = "M25 8.5h-6.5a2 2 0 0 0-2 2V24a2.6 2.6 0 0 1 2-1.6H25z";
+const FOND_ICONE = "#12161b", PAGE_G = "#e9e4da", PAGE_D = "#54b3d6";
+
+function dessinerIcone(taille, marge){
+  const c = document.createElement("canvas");
+  c.width = c.height = taille;
+  const x = c.getContext("2d");
+  if(!x) return null;
+  const u = taille / 32;
+  /* « maskable » : Android rogne l'icône en rond ou en écusson selon le
+     téléphone. On peint alors tout le carré et on rentre le sigle vers le
+     centre, hors de portée du rognage. Sinon, angles arrondis.        */
+  x.fillStyle = FOND_ICONE;
+  if(marge) x.fillRect(0, 0, taille, taille);
+  else{
+    const r = 7 * u;
+    x.beginPath();
+    x.moveTo(r, 0); x.arcTo(taille, 0, taille, taille, r);
+    x.arcTo(taille, taille, 0, taille, r); x.arcTo(0, taille, 0, 0, r);
+    x.arcTo(0, 0, taille, 0, r); x.closePath(); x.fill();
+  }
+  const e = marge ? 0.62 : 1, dec = (taille - taille * e) / 2;
+  x.setTransform(u * e, 0, 0, u * e, dec, dec);
+  x.fillStyle = PAGE_G; x.fill(new Path2D(SIGLE_G));
+  x.fillStyle = PAGE_D; x.fill(new Path2D(SIGLE_D));
+  return c.toDataURL("image/png");
+}
+/* Repli si le canevas manque : mieux vaut une icône vectorielle qu'aucun
+   manifeste du tout.                                                   */
+function iconeSVG(marge){
+  const e = marge ? 0.62 : 1, d = (32 - 32 * e) / 2;
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+    '<rect width="32" height="32"' + (marge ? "" : ' rx="7"') + ' fill="' + FOND_ICONE + '"/>' +
+    '<g transform="translate(' + d.toFixed(2) + ' ' + d.toFixed(2) + ') scale(' + e + ')">' +
+    '<path d="' + SIGLE_G + '" fill="' + PAGE_G + '"/>' +
+    '<path d="' + SIGLE_D + '" fill="' + PAGE_D + '"/></g></svg>');
+}
+
+let _manifeste = null;
+function majManifeste(){
+  try{
+    const clair = themeActuel() === "clair";
+    let p192 = null, p512 = null, pm = null;
+    try{ p192 = dessinerIcone(192, false); p512 = dessinerIcone(512, false); pm = dessinerIcone(512, true); }catch(e){}
+    const icones = (p192 && p512 && pm)
+      ? [ { src:p192, sizes:"192x192", type:"image/png" },
+          { src:p512, sizes:"512x512", type:"image/png" },
+          { src:pm,   sizes:"512x512", type:"image/png", purpose:"maskable" } ]
+      : [ { src:iconeSVG(false), sizes:"any", type:"image/svg+xml" },
+          { src:iconeSVG(true),  sizes:"any", type:"image/svg+xml", purpose:"maskable" } ];
+
+    let at = document.querySelector('link[rel="apple-touch-icon"]');
+    if(!at){ at = document.createElement("link"); at.rel = "apple-touch-icon"; document.head.appendChild(at); }
+    at.href = p192 || iconeSVG(false);
+
+    /* Adresses absolues plutôt que « . » : un manifeste servi en blob: n'a
+       pas la base de la page, une adresse relative s'y résoudrait de
+       travers. Calculées ainsi, elles marchent depuis n'importe quel
+       sous-chemin de GitHub Pages.                                     */
+    const base = location.href.split(/[?#]/)[0];
+    const man = {
+      id:"bookmark", name:"Bookmark — suivi de lectures", short_name:"Bookmark",
+      description:"Suivi de lectures personnel, données locales.",
+      start_url:base, scope:base.replace(/[^/]*$/, ""),
+      display:"standalone", orientation:"portrait", lang:LANG(), dir:"ltr",
+      categories:["books", "productivity", "lifestyle"],
+      background_color: clair ? "#f5f2ec" : "#12161b",
+      theme_color:      clair ? "#f5f2ec" : "#12161b",
+      icons:icones
+    };
+    if(_manifeste) URL.revokeObjectURL(_manifeste);
+    _manifeste = URL.createObjectURL(new Blob([JSON.stringify(man)], { type:"application/manifest+json" }));
+    let lm = document.querySelector('link[rel="manifest"]');
+    if(!lm){ lm = document.createElement("link"); lm.rel = "manifest"; document.head.appendChild(lm); }
+    lm.href = _manifeste;
+    return man;
+  }catch(e){ return null; }  /* une icône ratée ne doit pas arrêter l'application */
+}
+
+/* matchMedia manque sur quelques navigateurs anciens et dans certains
+   environnements intégrés : sans garde, tout l'écran des Réglages tombait
+   avec lui. Une détection qui échoue répond « non », elle ne casse pas. */
+function modeApplication(){
+  try{
+    if(navigator.standalone === true) return true;
+    if(typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(display-mode: standalone)").matches ||
+           window.matchMedia("(display-mode: minimal-ui)").matches;
+  }catch(e){ return false; }
+}
+const surIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || "") && !window.MSStream;
+
+/* Chrome garde son invite pour lui tant qu'on ne l'a pas capturée. */
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  PWA.invite = e;
+  if(pret) render();
+});
+window.addEventListener("appinstalled", () => {
+  PWA.invite = null; PWA.installee = true;
+  DB.meta.installe = Date.now(); sauver(true);
+  toast("Bookmark est installée");
+  if(pret) render();
+});
+
+/* Le bandeau n'apparaît qu'une fois : refusé, il ne revient plus, et
+   l'installation reste disponible dans les Réglages.                  */
+function installProposable(){
+  if(modeApplication() || PWA.installee) return false;
+  if(DB.meta && DB.meta.installRefus) return false;
+  return !!PWA.invite || surIOS();
+}
+async function installer(){
+  if(!PWA.invite){
+    toast(surIOS() ? "Sur iPhone : Partager, puis « Sur l’écran d’accueil »"
+                   : "L’installation n’est pas proposée par ce navigateur");
+    return false;
+  }
+  const inv = PWA.invite;
+  PWA.invite = null;
+  try{
+    inv.prompt();
+    const r = await inv.userChoice;
+    /* Un refus n'est pas définitif : Chrome renverra l'invite plus tard,
+       on la rend donc au lieu de la jeter.                            */
+    if(!r || r.outcome !== "accepted") PWA.invite = inv;
+    else PWA.installee = true;
+    render();
+    return !!(r && r.outcome === "accepted");
+  }catch(e){ PWA.invite = inv; render(); return false; }
+}
+
+/* ============================================================
    DEMARRAGE
    ============================================================ */
 async function demarrer(){
@@ -3174,6 +3402,7 @@ async function demarrer(){
   }
   await mesurerQuota();
   render();
+  majManifeste();
   if(gdConnecte() && DB.settings.gdAuto) setTimeout(gdAuto, 4000);
 }
 /* Ecriture immediate quand l'onglet passe en arriere-plan ou se ferme :
